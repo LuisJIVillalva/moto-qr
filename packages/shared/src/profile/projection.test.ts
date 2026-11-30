@@ -1,0 +1,102 @@
+import { toPublicProjection } from './projection';
+import { emergencyProfileSchema } from './schema';
+import {
+  DEFAULT_VISIBILITY,
+  setFieldVisibility,
+  VISIBILITY_FIELDS,
+  type Visibility,
+  type VisibilityField,
+} from './visibility';
+
+const profile = emergencyProfileSchema.parse({
+  displayName: 'Juan Pérez',
+  birthDate: '1990-05-17',
+  bloodType: 'O+',
+  allergies: ['Penicilina'],
+  conditions: ['Diabetes tipo 1'],
+  medications: ['MEDICAMENTO-SECRETO'],
+  insurance: { provider: 'PREPAGA-SECRETA', memberNumber: 'AFILIADO-SECRETO' },
+  organDonor: 'yes',
+  notes: 'NOTA-SECRETA',
+  contacts: [
+    { name: 'María', relationship: 'esposa', phone: '+5491155550000' },
+    { name: 'CONTACTO-SECUNDARIO-SECRETO', phone: '+5491155551111' },
+  ],
+});
+
+const allPublic = Object.fromEntries(VISIBILITY_FIELDS.map((f) => [f, true])) as Record<
+  VisibilityField,
+  boolean
+>;
+const allPrivate = Object.fromEntries(VISIBILITY_FIELDS.map((f) => [f, false])) as Visibility;
+
+describe('toPublicProjection', () => {
+  it('con la visibilidad por defecto solo incluye lo vital', () => {
+    expect(toPublicProjection(profile, DEFAULT_VISIBILITY)).toEqual({
+      displayName: 'Juan Pérez',
+      bloodType: 'O+',
+      allergies: ['Penicilina'],
+      conditions: ['Diabetes tipo 1'],
+      contacts: [{ name: 'María', relationship: 'esposa', phone: '+5491155550000' }],
+    });
+  });
+
+  it('con la visibilidad por defecto no filtra ningún dato privado', () => {
+    const serialized = JSON.stringify(toPublicProjection(profile, DEFAULT_VISIBILITY));
+    expect(serialized).not.toMatch(/SECRET/);
+    expect(serialized).not.toContain('1990-05-17');
+  });
+
+  it('con todo privado no expone nada', () => {
+    expect(toPublicProjection(profile, allPrivate)).toEqual({ contacts: [] });
+  });
+
+  it('con todo público incluye todos los contactos en orden', () => {
+    const projection = toPublicProjection(profile, allPublic);
+    expect(projection.contacts.map((c) => c.name)).toEqual([
+      'María',
+      'CONTACTO-SECUNDARIO-SECRETO',
+    ]);
+    expect(projection.insurance).toEqual({
+      provider: 'PREPAGA-SECRETA',
+      memberNumber: 'AFILIADO-SECRETO',
+    });
+  });
+
+  const fieldKeys: [Exclude<VisibilityField, 'primaryContact' | 'secondaryContacts'>][] =
+    VISIBILITY_FIELDS.filter(
+      (f): f is Exclude<VisibilityField, 'primaryContact' | 'secondaryContacts'> =>
+        f !== 'primaryContact' && f !== 'secondaryContacts',
+    ).map((f) => [f]);
+
+  it.each(fieldKeys)('si "%s" es privado no aparece aunque el resto sea público', (field) => {
+    const projection = toPublicProjection(profile, setFieldVisibility(allPublic, field, false));
+    expect(projection).not.toHaveProperty(field);
+  });
+
+  it('ocultar el contacto principal deja solo los secundarios públicos', () => {
+    const projection = toPublicProjection(
+      profile,
+      setFieldVisibility(allPublic, 'primaryContact', false),
+    );
+    expect(projection.contacts.map((c) => c.name)).toEqual(['CONTACTO-SECUNDARIO-SECRETO']);
+  });
+
+  it('omite campos opcionales vacíos aunque sean públicos', () => {
+    const minimal = emergencyProfileSchema.parse({ displayName: 'Ana', bloodType: 'unknown' });
+    const projection = toPublicProjection(minimal, allPublic);
+    expect(projection).not.toHaveProperty('birthDate');
+    expect(projection).not.toHaveProperty('insurance');
+    expect(projection).not.toHaveProperty('notes');
+    expect(projection.contacts).toEqual([]);
+  });
+
+  it('no comparte referencias con la ficha original', () => {
+    const projection = toPublicProjection(profile, allPublic);
+    projection.allergies?.push('Agregada');
+    const [firstContact] = projection.contacts;
+    if (firstContact) firstContact.name = 'Cambiado';
+    expect(profile.allergies).toEqual(['Penicilina']);
+    expect(profile.contacts[0]?.name).toBe('María');
+  });
+});

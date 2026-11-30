@@ -9,12 +9,12 @@
 
 ## 2. Dominio compartido (`packages/shared`)
 
-- [ ] 2.1 Definir esquemas Zod de la ficha (grupo sanguíneo incluido "desconocido", contactos 1–3, teléfono E.164, fecha de nacimiento no futura) con tests de casos válidos e inválidos
-- [ ] 2.2 Definir el modelo de visibilidad por campo con los valores públicos por defecto; verificar con test que una ficha nueva solo expone los campos vitales
-- [ ] 2.3 Implementar `toPublicProjection(profile)`; verificar con tests que ningún campo privado aparece en la salida
-- [ ] 2.4 Implementar `encodeQrText(projection, url)` con el formato del diseño, límite de 350 bytes UTF-8 y recorte por prioridad; verificar con tests de tabla (límite, acentos, recorte, "ver ficha completa")
-- [ ] 2.5 Implementar el generador de identificador base62 de 22 caracteres con CSPRNG; verificar con tests de longitud, alfabeto y no repetición en 10.000 generaciones
-- [ ] 2.6 Verificar cobertura >= 80% en `packages/shared` con `pnpm --filter shared test --coverage`
+- [x] 2.1 Definir esquemas Zod de la ficha (grupo sanguíneo incluido "desconocido", contactos 1–3, teléfono E.164, fecha de nacimiento no futura) con tests de casos válidos e inválidos
+- [x] 2.2 Definir el modelo de visibilidad por campo con los valores públicos por defecto; verificar con test que una ficha nueva solo expone los campos vitales
+- [x] 2.3 Implementar `toPublicProjection(profile)`; verificar con tests que ningún campo privado aparece en la salida
+- [x] 2.4 Implementar `encodeQrText(projection, url)` con el formato del diseño, límite de 350 bytes UTF-8 y recorte por prioridad; verificar con tests de tabla (límite, acentos, recorte, "ver ficha completa")
+- [x] 2.5 Implementar el generador de identificador base62 de 22 caracteres con CSPRNG; verificar con tests de longitud, alfabeto y no repetición en 10.000 generaciones
+- [x] 2.6 Verificar cobertura >= 80% en `packages/shared` con `pnpm --filter shared test --coverage`
 
 ## 3. Backend (Supabase)
 
