@@ -4,7 +4,7 @@
 
 - [x] 1.1 Crear el monorepo pnpm con `apps/mobile`, `apps/web` y `packages/shared`, TypeScript strict en todos; verificar que `pnpm -r typecheck` pasa
 - [x] 1.2 Configurar ESLint, Prettier, Jest y commitlint (Conventional Commits); verificar que `pnpm lint` y `pnpm test` corren en verde sobre un test de ejemplo
-- [ ] 1.3 Agregar GitHub Actions con lint, typecheck y test en cada PR; verificar con un PR de prueba que el workflow corre
+- [x] 1.3 Agregar GitHub Actions con lint, typecheck y test en cada PR; verificar con un PR de prueba que el workflow corre
 - [x] 1.4 Escribir `README.md` con requisitos (Node >= 22.20), comandos y el flujo OpenSpec; verificar que los comandos documentados funcionan tal cual
 
 ## 2. Dominio compartido (`packages/shared`)
