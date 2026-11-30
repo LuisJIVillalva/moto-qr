@@ -36,12 +36,12 @@ describe('generateCardId', () => {
   });
 
   it('falla de forma explícita si no hay generador seguro', () => {
-    const original = globalThis.crypto;
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
     Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true });
     try {
       expect(() => generateCardId()).toThrow(/aleatorio seguro/);
     } finally {
-      Object.defineProperty(globalThis, 'crypto', { value: original, configurable: true });
+      if (original) Object.defineProperty(globalThis, 'crypto', original);
     }
   });
 });

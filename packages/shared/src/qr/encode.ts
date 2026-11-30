@@ -1,5 +1,6 @@
 import type { PublicProjection } from '../profile/projection';
 import type { BloodType, EmergencyContact } from '../profile/schema';
+import { createTextEncoder, type TextEncoderLike } from '../platform';
 
 /** Tope del contenido del QR en bytes UTF-8 (no en caracteres). */
 export const QR_MAX_BYTES = 350;
@@ -17,8 +18,9 @@ export interface QrText {
   truncated: boolean;
 }
 
-const encoder = new TextEncoder();
-export const byteLength = (value: string): number => encoder.encode(value).length;
+let encoder: TextEncoderLike | undefined;
+export const byteLength = (value: string): number =>
+  (encoder ??= createTextEncoder()).encode(value).length;
 
 const bloodLabel = (bloodType: BloodType): string =>
   bloodType === 'unknown' ? 'Desconocido' : bloodType;

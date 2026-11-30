@@ -1,3 +1,5 @@
+import { getCrypto } from '../platform';
+
 /**
  * Identificador opaco del link de la ficha pública.
  * 22 caracteres base62 ≈ 131 bits de entropía (spec: al menos 128).
@@ -11,7 +13,7 @@ const CARD_ID_PATTERN = new RegExp(`^[0-9A-Za-z]{${String(CARD_ID_LENGTH)}}$`);
 export type RandomBytes = (length: number) => Uint8Array;
 
 const defaultRandomBytes: RandomBytes = (length) => {
-  const cryptoApi = globalThis.crypto;
+  const cryptoApi = getCrypto();
   if (cryptoApi === undefined) {
     throw new Error('No hay un generador aleatorio seguro (crypto.getRandomValues) disponible');
   }
