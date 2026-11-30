@@ -1,0 +1,61 @@
+schema: spec-driven
+
+context: |
+  Language: es
+  All artifacts must be written in es.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  ## Producto
+  MotoQR: app móvil (Android + iOS) para motociclistas. El usuario carga su ficha
+  médica de emergencia (grupo sanguíneo, alergias, patologías, medicación,
+  contactos de emergencia, cobertura médica, donante de órganos) y genera un QR
+  para pegar en el casco/moto o llevar en el celular. Quien lo escanea (paramédico,
+  testigo) ve los datos críticos para actuar en un accidente.
+
+  ## Modelo de QR (decisión tomada: HÍBRIDO)
+  - El QR contiene los datos vitales en forma compacta y legible SIN internet
+    (grupo sanguíneo, alergias, condiciones críticas, 1 contacto de emergencia).
+  - Además contiene un link a una ficha web pública de solo lectura con el
+    perfil completo y siempre actualizado.
+  - El link usa un identificador opaco y aleatorio (no secuencial, no derivado
+    de datos personales); el usuario puede revocarlo y regenerarlo.
+
+  ## Stack
+  - App: Expo (React Native) + TypeScript en modo strict, Expo Router.
+  - Estado/servidor: TanStack Query; formularios con React Hook Form + Zod.
+  - Validación: esquemas Zod compartidos entre app, ficha web y backend.
+  - Almacenamiento local: expo-secure-store / SQLite cifrado para datos médicos.
+  - Backend y ficha web: a definir en el diseño del primer cambio (preferir
+    servicios gestionados con buen soporte de privacidad).
+  - Monorepo con pnpm workspaces: apps/mobile, apps/web, packages/shared.
+
+  ## Buenas prácticas obligatorias
+  - Specs primero: todo cambio de comportamiento pasa por una propuesta OpenSpec.
+  - TDD donde aplique; Jest + React Native Testing Library; E2E con Maestro.
+  - Cobertura mínima 80% en packages/shared (lógica de codificación del QR).
+  - ESLint + Prettier, Conventional Commits, CI en cada PR (lint, typecheck, test).
+  - Arquitectura por features (feature folders), lógica de dominio pura y
+    testeable separada de la UI.
+  - Accesibilidad: la vista de emergencia debe leerse en condiciones adversas
+    (alto contraste, tipografía grande, sin login, carga en < 2 s).
+  - i18n desde el inicio (es por defecto).
+
+  ## Privacidad y seguridad (datos de salud = datos sensibles)
+  - Cumplir Ley 25.326 de Protección de Datos Personales (Argentina) y aplicar
+    principios de GDPR: consentimiento explícito, minimización, derecho a borrar.
+  - El usuario elige qué campos son públicos en el QR/ficha; por defecto solo
+    lo vital.
+  - Datos cifrados en reposo y en tránsito (TLS). Nunca loguear datos médicos.
+  - La ficha pública no debe ser indexable (noindex) ni enumerable.
+  - La app no reemplaza atención médica: mostrar descargo de responsabilidad.
+
+rules:
+  proposal:
+    - Indicar siempre qué queda fuera de alcance.
+    - Señalar el impacto en privacidad de cualquier dato médico nuevo.
+  specs:
+    - Cada requisito necesita al menos un escenario con WHEN/THEN.
+    - Incluir escenarios de uso sin conexión cuando afecten al QR.
+  tasks:
+    - Tareas de máximo 2 horas, cada una verificable con un test o una comprobación concreta.
+    - Incluir tareas de tests junto a cada tarea de implementación.

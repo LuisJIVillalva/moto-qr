@@ -1,0 +1,59 @@
+# Tasks
+
+## 1. Base del monorepo y calidad
+
+- [x] 1.1 Crear el monorepo pnpm con `apps/mobile`, `apps/web` y `packages/shared`, TypeScript strict en todos; verificar que `pnpm -r typecheck` pasa
+- [x] 1.2 Configurar ESLint, Prettier, Jest y commitlint (Conventional Commits); verificar que `pnpm lint` y `pnpm test` corren en verde sobre un test de ejemplo
+- [ ] 1.3 Agregar GitHub Actions con lint, typecheck y test en cada PR; verificar con un PR de prueba que el workflow corre
+- [x] 1.4 Escribir `README.md` con requisitos (Node >= 22.20), comandos y el flujo OpenSpec; verificar que los comandos documentados funcionan tal cual
+
+## 2. Dominio compartido (`packages/shared`)
+
+- [ ] 2.1 Definir esquemas Zod de la ficha (grupo sanguíneo incluido "desconocido", contactos 1–3, teléfono E.164, fecha de nacimiento no futura) con tests de casos válidos e inválidos
+- [ ] 2.2 Definir el modelo de visibilidad por campo con los valores públicos por defecto; verificar con test que una ficha nueva solo expone los campos vitales
+- [ ] 2.3 Implementar `toPublicProjection(profile)`; verificar con tests que ningún campo privado aparece en la salida
+- [ ] 2.4 Implementar `encodeQrText(projection, url)` con el formato del diseño, límite de 350 bytes UTF-8 y recorte por prioridad; verificar con tests de tabla (límite, acentos, recorte, "ver ficha completa")
+- [ ] 2.5 Implementar el generador de identificador base62 de 22 caracteres con CSPRNG; verificar con tests de longitud, alfabeto y no repetición en 10.000 generaciones
+- [ ] 2.6 Verificar cobertura >= 80% en `packages/shared` con `pnpm --filter shared test --coverage`
+
+## 3. Backend (Supabase)
+
+- [ ] 3.1 Crear migración de la tabla `public_cards` con RLS (dueño escribe su fila, sin listado público); verificar con tests de políticas que otro usuario no puede leer ni escribir
+- [ ] 3.2 Implementar la Edge Function `GET /card/:id` con respuesta genérica para inexistente o revocado; verificar con tests que ambos casos devuelven la misma respuesta
+- [ ] 3.3 Agregar rate limiting por IP a la función; verificar con un test que la solicitud excedente es rechazada
+- [ ] 3.4 Implementar upsert de la proyección, revocación y borrado total del dueño; verificar con tests que tras revocar o borrar la lectura pública no devuelve datos
+- [ ] 3.5 Documentar el entorno local de Supabase en `README.md`; verificar levantándolo desde cero con los pasos escritos
+
+## 4. Ficha web pública (`apps/web`)
+
+- [ ] 4.1 Crear la ruta `/e/[id]` con SSR que consume la Edge Function; verificar con Playwright que muestra la ficha de un id válido
+- [ ] 4.2 Maquetar en alto contraste con datos vitales primero, botón "Llamar" por contacto, fecha de actualización y descargo; verificar con Playwright el orden de la información y el enlace `tel:`
+- [ ] 4.3 Agregar cabeceras `noindex, nofollow` y `no-store` y la página genérica de "ficha no disponible"; verificar con Playwright las cabeceras y la misma página para inexistente y revocado
+- [ ] 4.4 Verificar accesibilidad (axe, WCAG AA) y carga de datos vitales en < 2 s con red 3G simulada en Playwright
+
+## 5. App móvil: consentimiento y ficha (`apps/mobile`)
+
+- [ ] 5.1 Crear la app Expo con Expo Router, i18n (es) y estructura por features; verificar que abre en Android e iOS (Expo Go o dev build)
+- [ ] 5.2 Implementar la pantalla de consentimiento y descargo que bloquea la carga hasta aceptar; verificar con test de RNTL ambos caminos (aceptar y rechazar)
+- [ ] 5.3 Implementar el almacenamiento local cifrado (SQLite + clave en SecureStore); verificar con test que la ficha persiste y se lee sin conexión
+- [ ] 5.4 Implementar el formulario de la ficha con React Hook Form + Zod compartido, incluido contactos 1–3; verificar con tests de RNTL que muestra errores por campo y respeta el límite de contactos
+- [ ] 5.5 Implementar los toggles de visibilidad por campo; verificar con test que ocultar un campo lo saca de la proyección pública
+
+## 6. App móvil: QR y publicación
+
+- [ ] 6.1 Publicar la proyección pública al servidor con auth anónima, con reintento al recuperar conexión; verificar con test que un guardado offline se publica luego
+- [ ] 6.2 Mostrar el QR (nivel Q) generado con `encodeQrText`; verificar con test que el contenido coincide con la proyección y con un lector real en un dispositivo
+- [ ] 6.3 Implementar "Regenerar QR" con confirmación; verificar con test que cambia el id y que el link anterior muestra "ficha no disponible"
+- [ ] 6.4 Avisar de reimpresión cuando cambian datos públicos vitales; verificar con test de RNTL que el aviso aparece al agregar una alergia
+- [ ] 6.5 Exportar el QR como imagen para imprimir y como fondo de pantalla; verificar que la imagen se comparte y se escanea impresa a 5 cm
+- [ ] 6.6 Implementar "Borrar todos mis datos"; verificar con test que borra lo local, llama al borrado remoto y el link deja de mostrar datos
+
+## 7. Verificación integral
+
+- [ ] 7.1 Flujo E2E con Maestro: consentimiento → cargar ficha → generar QR → abrir link → ficha web correcta
+- [ ] 7.2 Prueba de campo: escanear el sticker impreso con cámaras nativas de Android e iOS en modo avión y confirmar que se leen los datos vitales
+
+## Workflow follow-up
+
+- Archivar el cambio con `openspec archive add-emergency-profile-qr` cuando la revisión esté aprobada.
+- Definir el dominio corto y el nombre comercial (preguntas abiertas del diseño).
