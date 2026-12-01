@@ -18,7 +18,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.motoqr.mobile"
+      "package": "app.motoqr.mobile",
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"]
     },
     "plugins": [
       "expo-router",
@@ -40,7 +41,8 @@
           "cameraPermission": "MotoQR usa la cámara para sacar la foto de tu ficha de emergencia.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "./plugins/with-arm-only"
     ],
     "scheme": "motoqr",
     "backgroundColor": "#0B0B0E",
