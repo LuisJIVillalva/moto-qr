@@ -1,0 +1,41 @@
+# Tasks
+
+Las tareas marcadas **(vos)** requieren la cuenta o una acción del usuario: crear cuentas, iniciar sesión o aprobar permisos no se hace en su nombre.
+
+## 1. Preparar el repo para producción
+
+- [ ] 1.1 Separar la config de auth de producción: el límite de 300 usuarios anónimos por hora queda solo para el entorno local y de CI; verificar con `supabase config` o revisando el diff que producción usa el valor por defecto
+- [ ] 1.2 Agregar `apps/web/vercel.json` (región `gru1`, instalación y build del monorepo con pnpm); verificar que `vercel build` local termina sin errores
+- [ ] 1.3 Agregar `apps/mobile/eas.json` con el perfil `production` (APK, variables `EXPO_PUBLIC_*` de producción); verificar con `eas config --profile production`
+- [ ] 1.4 Agregar `.github/workflows/keep-alive.yml` (cron diario que pide la Edge Function y la ficha web, y falla si alguna no responde); verificar corriéndolo a mano contra el entorno local
+- [ ] 1.5 Documentar en el README el despliegue de cada parte, las variables y secretos, el keep-alive (y que GitHub lo desactiva tras 60 días sin actividad) y el supuesto de uso no comercial de Vercel Hobby; verificar que los comandos documentados coinciden con los usados
+
+## 2. Backend en Supabase
+
+- [ ] 2.1 **(vos)** Crear la cuenta de Supabase (si no existe) y un proyecto en la región São Paulo; pasarme el *project ref* y un *access token* para la CLI
+- [ ] 2.2 Vincular el proyecto (`supabase link`) y aplicar las migraciones (`supabase db push`); verificar que existen `public_cards`, las funciones SQL, el bucket `card-photos` y sus políticas
+- [ ] 2.3 Activar el login anónimo en el proyecto y generar `CARD_PROXY_SECRET`; desplegar la función (`supabase functions deploy card`) con el secreto; verificar que `GET <FUNCTIONS_URL>/card/<id-inexistente>` responde el 404 genérico
+- [ ] 2.4 Correr los tests de integración del backend contra producción con un usuario anónimo de prueba y borrar después los datos de prueba; verificar que pasan y que no quedan filas ni fotos
+
+## 3. Ficha web en Vercel
+
+- [ ] 3.1 **(vos)** Iniciar sesión en Vercel e importar el repo (raíz `apps/web`); elegir el nombre del proyecto, que define la URL de los QR
+- [ ] 3.2 Configurar `CARD_API_URL` y `CARD_PROXY_SECRET` en Vercel y desplegar `main`; verificar que `/e/<id-inexistente>` responde la página genérica 404 con `noindex`
+- [ ] 3.3 Verificar rendimiento y privacidad en producción: datos vitales en < 2 s con 3G simulado y cabeceras `no-store`/`noindex` (correr los E2E de Playwright contra la URL de producción con una ficha de prueba)
+
+## 4. Mantener viva la base
+
+- [ ] 4.1 Configurar en GitHub las variables del keep-alive (URL de funciones y de la web) y correr el workflow a mano; verificar que termina en verde y que una URL rota lo hace fallar
+
+## 5. App Android
+
+- [ ] 5.1 **(vos)** Crear la cuenta de Expo (si no existe) e iniciar sesión en la CLI de EAS; vincular el proyecto (`eas init`, que agrega el `projectId` a `app.json`)
+- [ ] 5.2 Generar el APK de producción (`eas build --platform android --profile production`); verificar que el build termina y que la clave de firma queda guardada en EAS
+- [ ] 5.3 Instalar el APK en el celular y probar el flujo completo contra producción: cargar la ficha, publicar, escanear el QR con otro celular **sin la app y con datos móviles** (fuera del Wi-Fi) y abrir la ficha; foto pública y privada; borrado total
+
+## Workflow follow-up
+
+- Archivar el cambio con `openspec archive deploy-production` cuando la verificación en producción esté completa.
+- Publicar una política de privacidad (Ley 25.326) antes de abrir el uso al público.
+- Evaluar CAPTCHA (Turnstile) para el login anónimo si aparece abuso.
+- Si MotoQR pasa a uso comercial: migrar la web a Vercel Pro o a Cloudflare Workers.
