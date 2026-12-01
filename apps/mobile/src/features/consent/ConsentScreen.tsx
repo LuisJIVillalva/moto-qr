@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/ui/Button';
+import { Screen } from '@/ui/Screen';
 import { ui } from '@/ui/theme';
 
 /**
@@ -15,7 +16,7 @@ export function ConsentScreen({ onAccept }: { onAccept: () => Promise<void> | vo
 
   if (rejected) {
     return (
-      <ScrollView style={ui.screen} contentContainerStyle={ui.content}>
+      <Screen>
         <Text accessibilityRole="header" style={ui.title}>
           {t('consent.rejectedTitle')}
         </Text>
@@ -26,14 +27,14 @@ export function ConsentScreen({ onAccept }: { onAccept: () => Promise<void> | vo
             setRejected(false);
           }}
         />
-      </ScrollView>
+      </Screen>
     );
   }
 
   const points = t('consent.privacyPoints', { returnObjects: true }) as string[];
 
   return (
-    <ScrollView style={ui.screen} contentContainerStyle={ui.content}>
+    <Screen>
       <Text accessibilityRole="header" style={ui.title}>
         {t('consent.title')}
       </Text>
@@ -63,6 +64,6 @@ export function ConsentScreen({ onAccept }: { onAccept: () => Promise<void> | vo
           setRejected(true);
         }}
       />
-    </ScrollView>
+    </Screen>
   );
 }

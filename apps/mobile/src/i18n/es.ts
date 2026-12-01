@@ -79,6 +79,41 @@ export const es = {
       secondaryContacts: 'Otros contactos',
     },
   },
+  qr: {
+    title: 'Mi código QR',
+    accessibilityLabel: 'Código QR de emergencia',
+    status: {
+      idle: '',
+      syncing: 'Publicando la ficha…',
+      published: 'Ficha publicada y al día.',
+      'up-to-date': 'Ficha publicada y al día.',
+      pending: 'Sin conexión: la ficha se publicará cuando vuelva la conexión.',
+      'nothing-to-publish': '',
+    },
+    truncated: 'No todos los datos públicos entran en el QR: el resto se ve en la ficha web.',
+    reprint: 'Cambiaron tus datos vitales: el sticker impreso quedó desactualizado. Reimprimilo.',
+    openCard: 'Ver mi ficha web',
+    exportPrint: 'Exportar para imprimir',
+    exportWallpaper: 'Usar como fondo de pantalla',
+    wallpaperTitle: 'EMERGENCIA – escanear',
+    regenerate: 'Regenerar QR',
+    regenerateTitle: '¿Regenerar el código QR?',
+    regenerateMessage:
+      'El link anterior dejará de mostrar tus datos. Vas a tener que reemplazar los stickers impresos.',
+    regenerateConfirm: 'Regenerar',
+    regenerateErrorTitle: 'No se pudo regenerar',
+    needsConnection: 'Necesitás conexión a internet. Probá de nuevo en un rato.',
+    notConfigured:
+      'La app no tiene configurado el servidor: el QR solo muestra los datos sin link.',
+  },
+  danger: {
+    deleteAll: 'Borrar todos mis datos',
+    deleteTitle: '¿Borrar todos tus datos?',
+    deleteMessage:
+      'Se borra la ficha de este celular y del servidor, y el link de tu QR deja de mostrar datos. No se puede deshacer.',
+    deleteConfirm: 'Borrar todo',
+    deleteErrorTitle: 'No se pudo borrar',
+  },
   errors: {
     profile: {
       displayName: { required: 'Ingresá un nombre.', tooLong: 'Máximo 60 caracteres.' },

@@ -1,0 +1,77 @@
+# Tarea 7.1: consentimiento → cargar ficha → generar QR → abrir link → ficha web correcta.
+# Requiere: backend local (db:start), ficha web en :3000 y el celular con `adb reverse`
+# de los puertos 8081, 54321 y 3000 (ver README). El navegador del celular tiene que
+# estar configurado (la pantalla de bienvenida de Chrome corta el último paso).
+appId: app.motoqr.mobile
+---
+- launchApp:
+    clearState: true
+
+# Consentimiento (el primer arranque genera la clave de cifrado y puede tardar)
+- extendedWaitUntil:
+    visible: 'Tu privacidad'
+    timeout: 30000
+- tapOn: 'Acepto'
+
+# Cargar la ficha
+- tapOn: 'Cargar mi ficha'
+- tapOn:
+    id: 'displayName'
+- inputText: 'Juan Perez'
+- tapOn: 'O+'
+- tapOn:
+    id: 'allergiesText'
+- inputText: 'Penicilina'
+# Cerrar el teclado tocando un texto fijo (no usar hideKeyboard: en Android es "Atrás").
+- tapOn: 'Grupo sanguíneo'
+- scrollUntilVisible:
+    element: 'Agregar contacto'
+- tapOn: 'Agregar contacto'
+- scrollUntilVisible:
+    element:
+      id: 'contacts.0.name'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          id: 'contacts.0.name'
+      - eraseText
+      - inputText: 'Maria'
+      - assertVisible: 'Maria'
+- tapOn: 'Contacto principal'
+- scrollUntilVisible:
+    element:
+      id: 'contacts.0.phone'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          id: 'contacts.0.phone'
+      - eraseText
+      - inputText: '+5491155550000'
+      - assertVisible: '\+5491155550000'
+- tapOn: 'Contacto principal'
+- scrollUntilVisible:
+    element: 'Guardar'
+- tapOn: 'Guardar'
+
+# QR generado y ficha publicada
+- extendedWaitUntil:
+    visible: 'Mi código QR'
+    timeout: 20000
+- extendedWaitUntil:
+    visible: 'Ficha publicada y al día.'
+    timeout: 20000
+- takeScreenshot: qr-generado
+
+# Abrir el link de la ficha web
+- scrollUntilVisible:
+    element: 'Ver mi ficha web'
+- tapOn: 'Ver mi ficha web'
+# Maestro no puede leer el contenido de una página dentro de Chrome (solo la barra de
+# direcciones): se verifica que se abrió el link de la ficha y se guarda una captura.
+# El contenido de la ficha lo cubren los E2E de Playwright (apps/web/tests/e2e).
+- extendedWaitUntil:
+    visible: 'localhost:3000/e/[0-9A-Za-z]{22}.*'
+    timeout: 20000
+- takeScreenshot: ficha-web
