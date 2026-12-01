@@ -31,7 +31,19 @@ export default async function EmergencyCardPage({ params }: { params: Promise<{ 
 
   return (
     <main>
-      <h1 className="banner">EMERGENCIA MÉDICA</h1>
+      <header className="hero">
+        <h1 className="banner">EMERGENCIA MÉDICA</h1>
+        {card.hasPhoto && (
+          <img
+            className="photo"
+            src={`/e/${id}/foto`}
+            alt="Foto del titular de la ficha"
+            width={88}
+            height={88}
+            data-testid="photo"
+          />
+        )}
+      </header>
 
       {/* Lo vital primero: grupo sanguíneo, alergias y condiciones críticas. */}
       <section aria-labelledby="vital-title" data-testid="vital">

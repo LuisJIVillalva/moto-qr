@@ -76,7 +76,7 @@ export function QrSection({
       <View
         testID="qr-code"
         accessibilityLabel={t('qr.accessibilityLabel')}
-        style={{ alignSelf: 'center', backgroundColor: '#ffffff', padding: 16, borderRadius: 8 }}
+        style={{ alignSelf: 'center', backgroundColor: '#ffffff', padding: 16, borderRadius: 16 }}
       >
         <QRCode value={content.url} ecl={QR_ERROR_CORRECTION} size={240} quietZone={8} />
       </View>
@@ -104,16 +104,23 @@ export function QrSection({
 
       <Button
         label={t('qr.openCard')}
+        icon="open-outline"
         variant="secondary"
         onPress={() => void Linking.openURL(content.url)}
       />
-      <Button label={t('qr.exportPrint')} onPress={() => void onExportPrint()} />
+      <Button label={t('qr.exportPrint')} icon="print" onPress={() => void onExportPrint()} />
       <Button
         label={t('qr.exportWallpaper')}
+        icon="phone-portrait"
         variant="secondary"
         onPress={() => void onExportWallpaper()}
       />
-      <Button label={t('qr.regenerate')} variant="secondary" onPress={() => void regenerate()} />
+      <Button
+        label={t('qr.regenerate')}
+        icon="refresh"
+        variant="secondary"
+        onPress={() => void regenerate()}
+      />
     </View>
   );
 }

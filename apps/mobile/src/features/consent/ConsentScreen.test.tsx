@@ -81,4 +81,16 @@ describe('consentimiento en el estado de la app', () => {
     });
     expect(db.rows.has('consent')).toBe(true);
   });
+
+  it('un usuario que aceptó la versión 1 del aviso (sin la foto) vuelve a verlo', async () => {
+    const { storage } = createTestStorage();
+    await storage.saveConsent({ version: 1, acceptedAt: '2026-11-30T10:00:00Z' });
+    await renderWithState(<Probe />, storage);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('status')).toHaveTextContent('ready');
+    });
+    expect(screen.getByTestId('consent')).toHaveTextContent('no');
+    expect(screen.getByText(/Podés agregar una foto. Es privada/)).toBeVisible();
+  });
 });

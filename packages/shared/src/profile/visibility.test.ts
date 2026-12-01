@@ -17,6 +17,10 @@ describe('visibilidad por campo', () => {
     ]);
   });
 
+  it('la foto es privada por defecto', () => {
+    expect(DEFAULT_VISIBILITY.photo).toBe(false);
+  });
+
   it('define un valor por defecto para cada campo', () => {
     expect(Object.keys(DEFAULT_VISIBILITY).sort()).toEqual([...VISIBILITY_FIELDS].sort());
   });
@@ -34,7 +38,13 @@ describe('visibilidad por campo', () => {
   it('valida una visibilidad guardada', () => {
     expect(visibilitySchema.safeParse(DEFAULT_VISIBILITY).success).toBe(true);
     expect(visibilitySchema.safeParse({ ...DEFAULT_VISIBILITY, notes: 'sí' }).success).toBe(false);
-    const { notes: _omitted, ...incomplete } = DEFAULT_VISIBILITY;
-    expect(visibilitySchema.safeParse(incomplete).success).toBe(false);
+  });
+
+  it('completa con el valor por defecto un campo que no existía en versiones anteriores', () => {
+    const { photo: _omitted, ...previousVersion } = { ...DEFAULT_VISIBILITY, insurance: true };
+    const parsed = visibilitySchema.parse(previousVersion);
+    expect(parsed.photo).toBe(false);
+    // Se conservan las elecciones del usuario.
+    expect(parsed.insurance).toBe(true);
   });
 });

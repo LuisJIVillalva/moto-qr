@@ -56,7 +56,7 @@ export function ConsentScreen({ onAccept }: { onAccept: () => Promise<void> | vo
         <Text style={ui.body}>{t('consent.disclaimer')}</Text>
       </View>
 
-      <Button label={t('consent.accept')} onPress={() => void onAccept()} />
+      <Button label={t('consent.accept')} icon="checkmark-circle" onPress={() => void onAccept()} />
       <Button
         label={t('consent.reject')}
         variant="secondary"

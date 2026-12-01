@@ -47,6 +47,15 @@ describe('toPublicProjection', () => {
     expect(serialized).not.toContain('1990-05-17');
   });
 
+  it('marca hasPhoto solo si hay foto y es pública', () => {
+    const withPhotoPublic = setFieldVisibility(DEFAULT_VISIBILITY, 'photo', true);
+    expect(toPublicProjection(profile, withPhotoPublic, { hasPhoto: true }).hasPhoto).toBe(true);
+    expect(toPublicProjection(profile, withPhotoPublic)).not.toHaveProperty('hasPhoto');
+    expect(toPublicProjection(profile, DEFAULT_VISIBILITY, { hasPhoto: true })).not.toHaveProperty(
+      'hasPhoto',
+    );
+  });
+
   it('con todo privado no expone nada', () => {
     expect(toPublicProjection(profile, allPrivate)).toEqual({ contacts: [] });
   });
@@ -63,11 +72,10 @@ describe('toPublicProjection', () => {
     });
   });
 
-  const fieldKeys: [Exclude<VisibilityField, 'primaryContact' | 'secondaryContacts'>][] =
-    VISIBILITY_FIELDS.filter(
-      (f): f is Exclude<VisibilityField, 'primaryContact' | 'secondaryContacts'> =>
-        f !== 'primaryContact' && f !== 'secondaryContacts',
-    ).map((f) => [f]);
+  type ProfileField = Exclude<VisibilityField, 'primaryContact' | 'secondaryContacts' | 'photo'>;
+  const fieldKeys: [ProfileField][] = VISIBILITY_FIELDS.filter(
+    (f): f is ProfileField => f !== 'primaryContact' && f !== 'secondaryContacts' && f !== 'photo',
+  ).map((f) => [f]);
 
   it.each(fieldKeys)('si "%s" es privado no aparece aunque el resto sea público', (field) => {
     const projection = toPublicProjection(profile, setFieldVisibility(allPublic, field, false));

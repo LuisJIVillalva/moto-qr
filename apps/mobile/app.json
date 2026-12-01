@@ -5,14 +5,14 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.motoqr.mobile"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0B0B0E",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -31,8 +31,17 @@
           "useSQLCipher": true
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MotoQR usa tus fotos para que elijas la foto de tu ficha de emergencia.",
+          "cameraPermission": "MotoQR usa la cámara para sacar la foto de tu ficha de emergencia."
+        }
+      ]
     ],
-    "scheme": "motoqr"
+    "scheme": "motoqr",
+    "backgroundColor": "#0B0B0E"
   }
 }

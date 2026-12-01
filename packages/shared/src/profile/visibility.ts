@@ -16,6 +16,7 @@ export const VISIBILITY_FIELDS = [
   'notes',
   'primaryContact',
   'secondaryContacts',
+  'photo',
 ] as const;
 export type VisibilityField = (typeof VISIBILITY_FIELDS)[number];
 
@@ -35,13 +36,18 @@ export const DEFAULT_VISIBILITY: Visibility = Object.freeze({
   notes: false,
   primaryContact: true,
   secondaryContacts: false,
+  // La foto identifica a la persona: privada hasta que el usuario decida publicarla.
+  photo: false,
 });
 
+/**
+ * Un campo que falta (por ejemplo, `photo` en una visibilidad guardada por una versión
+ * anterior de la app) toma su valor por defecto, en vez de descartar toda la visibilidad.
+ */
 export const visibilitySchema = z.object(
-  Object.fromEntries(VISIBILITY_FIELDS.map((field) => [field, z.boolean()])) as Record<
-    VisibilityField,
-    z.ZodBoolean
-  >,
+  Object.fromEntries(
+    VISIBILITY_FIELDS.map((field) => [field, z.boolean().default(DEFAULT_VISIBILITY[field])]),
+  ) as Record<VisibilityField, z.ZodDefault<z.ZodBoolean>>,
 );
 
 /** Devuelve una visibilidad nueva con un campo cambiado (no muta la original). */

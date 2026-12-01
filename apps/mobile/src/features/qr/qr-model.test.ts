@@ -17,6 +17,7 @@ const publication: Publication = {
   publishedProjection: null,
   publishedAt: null,
   printedQrText: null,
+  publishedPhotoHash: null,
 };
 
 const BASE = 'https://mqr.ar';

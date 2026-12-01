@@ -88,11 +88,14 @@ Piezas principales:
 - `public_cards`: guarda **solo** la proyección pública de cada ficha. Row Level Security: cada usuario (anónimo) ve y escribe solo su fila.
 - Funciones para la app: `publish_card(card_id, payload)`, `rotate_card(new_card_id, payload)` y `delete_my_cards()`.
 - Lectura pública: `GET <FUNCTIONS_URL>/card/<id>`, sin login, con `noindex` y `no-store`. Un id inexistente, revocado o inválido devuelven la misma respuesta 404. Máximo 30 pedidos por minuto por IP (se guarda el hash de la IP, no la IP).
+- Foto pública: `GET <FUNCTIONS_URL>/card/<id>/photo`. Las fotos viven en el bucket **privado** `card-photos` de Supabase Storage (una por usuario, en `<uid>/photo.jpg`, solo JPEG de hasta 300 KB); nadie las lee directamente. La función la entrega solo si la ficha publicó `hasPhoto`, sin exponer su ubicación ni el id del dueño; si no, responde el mismo 404 genérico.
 - Si la función recibe el secreto `CARD_PROXY_SECRET`, confía en la IP del visitante que le reenvía la ficha web (`x-moto-client-ip`). Sin ese secreto, todos los pedidos de la web contarían como uno solo. En local se configura en `apps/backend/supabase/functions/.env` (no se versiona); en producción, con `supabase secrets set`.
 
 ## Ficha web (`apps/web`)
 
-Página Next.js que se abre al escanear el QR: `/e/<id>`. Se renderiza en el servidor, sin login, y muestra primero grupo sanguíneo, alergias y condiciones críticas, después los botones para llamar a los contactos y al final el resto de los datos públicos.
+Página Next.js que se abre al escanear el QR: `/e/<id>`. Se renderiza en el servidor, sin login, y muestra primero grupo sanguíneo, alergias y condiciones críticas, después los botones para llamar a los contactos y al final el resto de los datos públicos. Si el titular publicó su foto, aparece junto al encabezado (servida por `/e/<id>/foto`, sin caché).
+
+Usa el tema **oscuro deportivo** compartido con la app: los colores salen de `packages/shared/src/theme/palette.ts` (un test verifica el contraste WCAG AA de cada combinación) y la tipografía es Barlow Condensed.
 
 1. Copiar las variables de entorno y completar `CARD_API_URL` (con el backend local, la `FUNCTIONS_URL` de `db:status`):
 
@@ -118,7 +121,7 @@ Página Next.js que se abre al escanear el QR: `/e/<id>`. Se renderiza en el ser
 
 ## App móvil (`apps/mobile`)
 
-App Expo (React Native) del motociclista: consentimiento, ficha médica cifrada en el celular (SQLite + SQLCipher), visibilidad por campo, QR de emergencia, publicación, regeneración del link y borrado total.
+App Expo (React Native) del motociclista: consentimiento, ficha médica cifrada en el celular (SQLite + SQLCipher), foto opcional (privada por defecto, sin metadatos), visibilidad por campo, QR de emergencia, publicación, regeneración del link y borrado total. Tema oscuro deportivo con Barlow Condensed; el sticker para imprimir sigue en blanco y negro.
 
 La base cifrada usa SQLCipher, que **no está en Expo Go**: hay que usar un _development build_.
 

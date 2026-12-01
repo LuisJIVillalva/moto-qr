@@ -10,3 +10,4 @@ export * from './profile/visibility';
 export * from './profile/projection';
 export * from './qr/vital-summary';
 export * from './card-id/card-id';
+export * from './theme/palette';

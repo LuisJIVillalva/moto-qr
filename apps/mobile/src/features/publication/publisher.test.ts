@@ -19,6 +19,10 @@ const createApi = () => {
       online ? Promise.resolve() : Promise.reject(new Error('sin conexión')),
     ),
     rotate: jest.fn<Promise<void>, Parameters<CardApi['rotate']>>(() => Promise.resolve()),
+    uploadPhoto: jest.fn<Promise<void>, [string]>(() =>
+      online ? Promise.resolve() : Promise.reject(new Error('sin conexión')),
+    ),
+    deletePhoto: jest.fn<Promise<void>, []>(() => Promise.resolve()),
     deleteAll: jest.fn<Promise<void>, []>(() => Promise.resolve()),
   };
   return { api, setOnline: (value: boolean) => (online = value) };
@@ -103,6 +107,106 @@ describe('createPublisher', () => {
     await publisher.rotate(profile, DEFAULT_VISIBILITY);
     expect(api.rotate).not.toHaveBeenCalled();
     expect(api.publish).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('createPublisher con foto', () => {
+  const photo = { base64: 'QUJD', hash: 'hash-1' };
+  const publicPhoto = setFieldVisibility(DEFAULT_VISIBILITY, 'photo', true);
+
+  it('una foto nueva es privada: no se sube ni se publica hasPhoto', async () => {
+    const { api } = createApi();
+    const publisher = createPublisher({
+      api,
+      storage: createTestStorage().storage,
+      newCardId: sequentialIds,
+    });
+
+    await publisher.sync(profile, DEFAULT_VISIBILITY, photo);
+    expect(api.uploadPhoto).not.toHaveBeenCalled();
+    expect(api.publish.mock.calls[0]?.[1]).not.toHaveProperty('hasPhoto');
+  });
+
+  it('al hacerla pública la sube ANTES de publicar hasPhoto', async () => {
+    const { api } = createApi();
+    const order: string[] = [];
+    api.uploadPhoto.mockImplementation(() => {
+      order.push('foto');
+      return Promise.resolve();
+    });
+    api.publish.mockImplementation(() => {
+      order.push('ficha');
+      return Promise.resolve();
+    });
+    const publisher = createPublisher({
+      api,
+      storage: createTestStorage().storage,
+      newCardId: sequentialIds,
+    });
+
+    expect(await publisher.sync(profile, publicPhoto, photo)).toBe('published');
+    expect(order).toEqual(['foto', 'ficha']);
+    expect(api.uploadPhoto).toHaveBeenCalledWith('QUJD');
+    expect(api.publish.mock.calls[0]?.[1].hasPhoto).toBe(true);
+  });
+
+  it('no vuelve a subir la misma foto; sí la sube si cambió', async () => {
+    const { api } = createApi();
+    const publisher = createPublisher({
+      api,
+      storage: createTestStorage().storage,
+      newCardId: sequentialIds,
+    });
+
+    await publisher.sync(profile, publicPhoto, photo);
+    expect(await publisher.sync(profile, publicPhoto, photo)).toBe('up-to-date');
+    expect(api.uploadPhoto).toHaveBeenCalledTimes(1);
+
+    await publisher.sync(profile, publicPhoto, { base64: 'WFla', hash: 'hash-2' });
+    expect(api.uploadPhoto).toHaveBeenCalledTimes(2);
+    expect(api.uploadPhoto).toHaveBeenLastCalledWith('WFla');
+  });
+
+  it('al volverla privada la borra del servidor y publica sin hasPhoto', async () => {
+    const { api } = createApi();
+    const publisher = createPublisher({
+      api,
+      storage: createTestStorage().storage,
+      newCardId: sequentialIds,
+    });
+
+    await publisher.sync(profile, publicPhoto, photo);
+    await publisher.sync(profile, DEFAULT_VISIBILITY, photo);
+    expect(api.deletePhoto).toHaveBeenCalledTimes(1);
+    expect(api.publish.mock.calls[1]?.[1]).not.toHaveProperty('hasPhoto');
+  });
+
+  it('al quitar la foto la borra del servidor', async () => {
+    const { api } = createApi();
+    const publisher = createPublisher({
+      api,
+      storage: createTestStorage().storage,
+      newCardId: sequentialIds,
+    });
+
+    await publisher.sync(profile, publicPhoto, photo);
+    await publisher.sync(profile, publicPhoto, null);
+    expect(api.deletePhoto).toHaveBeenCalledTimes(1);
+  });
+
+  it('sin conexión queda pendiente y sube la foto al volver', async () => {
+    const { api, setOnline } = createApi();
+    const publisher = createPublisher({
+      api,
+      storage: createTestStorage().storage,
+      newCardId: sequentialIds,
+    });
+
+    setOnline(false);
+    expect(await publisher.sync(profile, publicPhoto, photo)).toBe('pending');
+    setOnline(true);
+    expect(await publisher.sync(profile, publicPhoto, photo)).toBe('published');
+    expect(api.publish.mock.calls.at(-1)?.[1].hasPhoto).toBe(true);
   });
 });
 

@@ -1,32 +1,8 @@
-/* Ficha de emergencia: alto contraste, tipografía grande, legible al sol y con prisa. */
-:root {
-  --bg: #ffffff;
-  --text: #111111;
-  --muted: #3d3d3d;
-  --emergency: #b00020;
-  --emergency-text: #ffffff;
-  --vital-bg: #fff4f4;
-  --border: #d0d0d0;
-  --call: #0b6b2f;
-  --call-text: #ffffff;
-  --focus: #1a4fd6;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d0d0d;
-    --text: #f5f5f5;
-    --muted: #cfcfcf;
-    --emergency: #ff5c6c;
-    --emergency-text: #0d0d0d;
-    --vital-bg: #2a0d10;
-    --border: #4a4a4a;
-    --call: #4fd27f;
-    --call-text: #0d0d0d;
-    --focus: #8fb0ff;
-  }
-}
-
+/*
+ * Identidad "oscuro deportivo" (spec visual-identity). Los colores vienen de variables
+ * CSS generadas en layout.tsx desde la paleta compartida con la app: no escribir colores
+ * sueltos acá. Tema oscuro fijo, también con el celular en tema claro.
+ */
 * {
   box-sizing: border-box;
 }
@@ -52,52 +28,102 @@ body {
 main {
   max-width: 40rem;
   margin: 0 auto;
-  padding: 0 1rem 2rem;
+  padding: 0 1rem 2.5rem;
 }
 
-a:focus-visible {
+a:focus-visible,
+button:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
-.banner {
-  background: var(--emergency);
-  color: var(--emergency-text);
-  margin: 0 -1rem 1rem;
-  padding: 0.75rem 1rem;
-  font-size: 1.5rem;
-  font-weight: 800;
+h1,
+h2,
+.display {
+  font-family: var(--font-display), system-ui, sans-serif;
+  text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+/* Encabezado de emergencia con la foto (si es pública). */
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 -1rem 1.25rem;
+  padding: 0.9rem 1rem;
+  background: var(--emergency);
+  color: var(--on-emergency);
+  border-bottom: 4px solid var(--accent);
+}
+
+.banner {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--on-emergency);
+}
+
+main > .banner {
+  margin: 0 -1rem 1.25rem;
+  padding: 0.9rem 1rem;
+  background: var(--emergency);
+  border-bottom: 4px solid var(--accent);
   text-align: center;
 }
 
-h2 {
-  font-size: 1.25rem;
-  margin: 1.5rem 0 0.5rem;
+.photo {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--on-emergency);
+  background: var(--surface);
 }
 
+h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 1.5rem 0 0.6rem;
+}
+
+/* Datos vitales: lo primero y lo más grande. */
 .vital {
-  background: var(--vital-bg);
+  margin: 0;
+  background: var(--surface-raised);
   border: 2px solid var(--emergency);
-  border-radius: 12px;
-  padding: 1rem;
+  border-radius: 18px;
+  padding: 1rem 1.1rem;
 }
 
 .vital dt {
-  font-size: 1rem;
-  font-weight: 700;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--muted);
 }
 
 .vital dd {
-  margin: 0 0 0.75rem;
-  font-size: 1.375rem;
+  margin: 0 0 0.85rem;
+  font-size: 1.4rem;
   font-weight: 700;
 }
 
+.vital dd:last-child {
+  margin-bottom: 0;
+}
+
 .blood {
-  font-size: 3rem !important;
-  line-height: 1.1;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 4rem !important;
+  font-weight: 800 !important;
+  line-height: 1;
   color: var(--emergency);
 }
 
@@ -114,25 +140,41 @@ h2 {
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  min-height: 3.5rem;
-  padding: 0.75rem 1rem;
-  border-radius: 12px;
+  min-height: 3.75rem;
+  padding: 0.75rem 1.1rem;
+  border-radius: 14px;
   background: var(--call);
-  color: var(--call-text);
-  font-size: 1.25rem;
+  color: var(--on-call);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 1.45rem;
   font-weight: 700;
+  text-transform: uppercase;
   text-decoration: none;
 }
 
 .call small {
   display: block;
+  font-family: system-ui, sans-serif;
   font-size: 1rem;
   font-weight: 500;
+  text-transform: none;
+}
+
+.details {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 0.75rem 1.1rem 1rem;
 }
 
 .details dt {
-  font-weight: 700;
-  margin-top: 0.5rem;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-top: 0.6rem;
 }
 
 .details dd {
@@ -145,4 +187,9 @@ footer {
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 1rem;
+}
+
+footer strong,
+main strong {
+  color: var(--text);
 }

@@ -10,12 +10,25 @@
     "allergies": ["Penicilina", "Látex"],
     "conditions": ["Diabetes tipo 1"],
     "medications": ["Insulina"],
-    "insurance": { "provider": "OSDE", "memberNumber": "123456" },
+    "insurance": {
+      "provider": "OSDE",
+      "memberNumber": "123456"
+    },
     "organDonor": "yes",
     "notes": "Usa lentes de contacto",
     "contacts": [
-      { "name": "María", "relationship": "esposa", "phone": "+5491155550000" },
-      { "name": "Pedro", "relationship": "hermano", "phone": "+5491155551111" }
+      {
+        "name": "María",
+        "relationship": "esposa",
+        "phone": "+5491155550000"
+      },
+      {
+        "name": "Pedro",
+        "relationship": "hermano",
+        "phone": "+5491155551111"
+      }
     ]
-  }
+  },
+  "photoId": "Ph0toCard000000000000A",
+  "photoJpegBase64": "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA="
 }

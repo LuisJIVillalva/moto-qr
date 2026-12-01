@@ -63,6 +63,7 @@ export const PrintableQr = forwardRef<ViewRef, StickerProps>(function PrintableQ
   return (
     <View
       ref={ref}
+      testID="printable-sticker"
       collapsable={false}
       style={{
         width: STICKER_WIDTH,

@@ -1,4 +1,6 @@
 import type { EmergencyProfile, Visibility } from '@moto-qr/shared';
+
+import type { StoredPhoto } from '@/features/photo/photo';
 import { useCallback, useEffect, useState } from 'react';
 
 import type { AppStorage, Publication } from '@/storage/app-storage';
@@ -19,12 +21,14 @@ export const usePublication = ({
   storage,
   profile,
   visibility,
+  photo = null,
   onReconnect,
 }: {
   publisher: Publisher | null;
   storage: AppStorage;
   profile: EmergencyProfile | null;
   visibility: Visibility;
+  photo?: StoredPhoto | null;
   onReconnect: OnReconnect;
 }) => {
   const [publication, setPublication] = useState<Publication | null>(null);
@@ -38,13 +42,13 @@ export const usePublication = ({
     if (publisher === null || profile === null) return;
     setStatus('syncing');
     try {
-      setStatus(await publisher.sync(profile, visibility));
+      setStatus(await publisher.sync(profile, visibility, photo));
     } catch {
       // Cualquier falla inesperada deja la publicación pendiente; se reintenta luego.
       setStatus('pending');
     }
     await refresh();
-  }, [publisher, profile, visibility, refresh]);
+  }, [publisher, profile, visibility, photo, refresh]);
 
   useEffect(() => {
     void sync();
@@ -71,9 +75,9 @@ export const usePublication = ({
 
   const rotate = useCallback(async () => {
     if (publisher === null || profile === null) throw new Error('No hay ficha para publicar');
-    setPublication(await publisher.rotate(profile, visibility));
+    setPublication(await publisher.rotate(profile, visibility, photo));
     setStatus('published');
-  }, [publisher, profile, visibility]);
+  }, [publisher, profile, visibility, photo]);
 
   return { publication, status, sync, markPrinted, rotate, refresh };
 };
