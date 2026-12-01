@@ -14,5 +14,13 @@ export const createTestStorage = () => {
 };
 
 /** Renderiza dentro del AppStateProvider con almacenamiento en memoria. */
-export const renderWithState = (ui: ReactElement, storage = createTestStorage().storage) =>
-  render(<AppStateProvider storage={storage}>{ui}</AppStateProvider>);
+export const renderWithState = (
+  ui: ReactElement,
+  storage = createTestStorage().storage,
+  purgePhotoFiles: () => void = () => undefined,
+) =>
+  render(
+    <AppStateProvider storage={storage} purgePhotoFiles={purgePhotoFiles}>
+      {ui}
+    </AppStateProvider>,
+  );

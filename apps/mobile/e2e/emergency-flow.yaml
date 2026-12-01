@@ -9,65 +9,78 @@ appId: app.motoqr.mobile
 
 # Consentimiento (el primer arranque genera la clave de cifrado y puede tardar)
 - extendedWaitUntil:
-    visible: 'Tu privacidad'
+    visible: '(?iu)Tu privacidad'
     timeout: 30000
-- tapOn: 'Acepto'
+- scrollUntilVisible:
+    element: '(?iu)Acepto'
+- tapOn: '(?iu)Acepto'
 
 # Cargar la ficha
-- tapOn: 'Cargar mi ficha'
+- extendedWaitUntil:
+    visible: '(?iu)Cargar mi ficha'
+    timeout: 20000
+- tapOn: '(?iu)Cargar mi ficha'
+- scrollUntilVisible:
+    element:
+      id: 'displayName'
+    centerElement: true
 - tapOn:
     id: 'displayName'
 - inputText: 'Juan Perez'
 - tapOn: 'O+'
+- scrollUntilVisible:
+    element:
+      id: 'allergiesText'
+    centerElement: true
 - tapOn:
     id: 'allergiesText'
 - inputText: 'Penicilina'
-# Cerrar el teclado tocando un texto fijo (no usar hideKeyboard: en Android es "Atrás").
-- tapOn: 'Grupo sanguíneo'
+# Los campos del medio se centran antes de tocarlos: con la app de borde a borde, un
+# campo al pie de la pantalla queda detrás de la barra de navegación y el toque caería
+# sobre ella. No se usa hideKeyboard: en Android equivale a "Atrás".
 - scrollUntilVisible:
-    element: 'Agregar contacto'
-- tapOn: 'Agregar contacto'
-- scrollUntilVisible:
-    element:
-      id: 'contacts.0.name'
+    element: '(?iu)Agregar contacto'
+- tapOn: '(?iu)Agregar contacto'
 - retry:
     maxRetries: 2
     commands:
+      - scrollUntilVisible:
+          element:
+            id: 'contacts.0.name'
       - tapOn:
           id: 'contacts.0.name'
       - eraseText
       - inputText: 'Maria'
       - assertVisible: 'Maria'
-- tapOn: 'Contacto principal'
-- scrollUntilVisible:
-    element:
-      id: 'contacts.0.phone'
 - retry:
     maxRetries: 2
     commands:
+      - scrollUntilVisible:
+          element:
+            id: 'contacts.0.phone'
       - tapOn:
           id: 'contacts.0.phone'
       - eraseText
       - inputText: '+5491155550000'
       - assertVisible: '\+5491155550000'
-- tapOn: 'Contacto principal'
 - scrollUntilVisible:
-    element: 'Guardar'
-- tapOn: 'Guardar'
+    element: '(?iu)Guardar'
+- tapOn: '(?iu)Guardar'
 
 # QR generado y ficha publicada
 - extendedWaitUntil:
-    visible: 'Mi código QR'
+    visible: '(?iu)Mi código QR'
     timeout: 20000
-- extendedWaitUntil:
-    visible: 'Ficha publicada y al día.'
-    timeout: 20000
+- scrollUntilVisible:
+    element: 'Ficha publicada y al día.'
+    timeout: 30000
 - takeScreenshot: qr-generado
 
 # Abrir el link de la ficha web
 - scrollUntilVisible:
-    element: 'Ver mi ficha web'
-- tapOn: 'Ver mi ficha web'
+    element: '(?iu)Ver mi ficha web'
+    centerElement: true
+- tapOn: '(?iu)Ver mi ficha web'
 # Maestro no puede leer el contenido de una página dentro de Chrome (solo la barra de
 # direcciones): se verifica que se abrió el link de la ficha y se guarda una captura.
 # El contenido de la ficha lo cubren los E2E de Playwright (apps/web/tests/e2e).

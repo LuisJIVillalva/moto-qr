@@ -1,4 +1,5 @@
 import * as Crypto from 'expo-crypto';
+import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { z } from 'zod';
@@ -23,7 +24,37 @@ export interface PhotoDeps {
   /** Reduce a PHOTO_SIZE y recodifica a JPEG (descarta los metadatos EXIF). */
   process: (uri: string) => Promise<string>;
   sha256: (value: string) => Promise<string>;
+  /** Borra un archivo temporal (no falla si ya no existe). */
+  discard: (uri: string) => void;
 }
+
+/**
+ * Carpetas temporales donde el selector y el procesador de imágenes dejan copias.
+ * Las originales pueden tener metadatos (cámara, fecha, ubicación): la app solo conserva
+ * la versión procesada dentro de la base cifrada.
+ */
+const TEMPORARY_PHOTO_DIRS = ['ImagePicker', 'ImageManipulator'] as const;
+
+const discardFile = (uri: string): void => {
+  try {
+    const file = new File(uri);
+    if (file.exists) file.delete();
+  } catch {
+    // Un temporal que no se pudo borrar no debe romper la carga de la foto.
+  }
+};
+
+/** Vacía las carpetas temporales de imágenes (al quitar la foto o borrar todos los datos). */
+export const purgeTemporaryPhotoFiles = (): void => {
+  for (const name of TEMPORARY_PHOTO_DIRS) {
+    try {
+      const dir = new Directory(Paths.cache, name);
+      if (dir.exists) dir.delete();
+    } catch {
+      // Sin la carpeta no hay nada que borrar.
+    }
+  }
+};
 
 const nativeDeps: PhotoDeps = {
   requestPermission: async (source) => {
@@ -57,10 +88,13 @@ const nativeDeps: PhotoDeps = {
       compress: PHOTO_JPEG_QUALITY,
       base64: true,
     });
+    // El archivo procesado ya no hace falta: la foto se guarda en base64 en la base cifrada.
+    discardFile(saved.uri);
     if (!saved.base64) throw new Error('No se pudo procesar la foto');
     return saved.base64;
   },
   sha256: (value) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, value),
+  discard: discardFile,
 };
 
 /**
@@ -74,8 +108,13 @@ export const pickPhoto = async (
   if (!(await deps.requestPermission(source))) return { status: 'denied' };
   const uri = await deps.launch(source);
   if (uri === null) return { status: 'cancelled' };
-  const base64 = await deps.process(uri);
-  return { status: 'ok', photo: { base64, hash: await deps.sha256(base64) } };
+  try {
+    const base64 = await deps.process(uri);
+    return { status: 'ok', photo: { base64, hash: await deps.sha256(base64) } };
+  } finally {
+    // La copia original del selector puede tener metadatos: no se deja en el celular.
+    deps.discard(uri);
+  }
 };
 
 /** Decodifica base64 a bytes (para subir la foto). */

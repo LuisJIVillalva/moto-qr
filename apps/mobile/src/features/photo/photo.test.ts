@@ -5,6 +5,7 @@ const deps = (overrides: Partial<PhotoDeps> = {}): PhotoDeps => ({
   launch: jest.fn(() => Promise.resolve('file:///foto.jpg')),
   process: jest.fn(() => Promise.resolve('QUJD')),
   sha256: jest.fn((value: string) => Promise.resolve(`hash-de-${value}`)),
+  discard: jest.fn(),
   ...overrides,
 });
 
@@ -16,6 +17,18 @@ describe('pickPhoto', () => {
       photo: { base64: 'QUJD', hash: 'hash-de-QUJD' },
     });
     expect(d.process).toHaveBeenCalledWith('file:///foto.jpg');
+  });
+
+  it('borra la copia original del selector (puede tener metadatos)', async () => {
+    const d = deps();
+    await pickPhoto('library', d);
+    expect(d.discard).toHaveBeenCalledWith('file:///foto.jpg');
+  });
+
+  it('borra la copia original aunque falle el procesamiento', async () => {
+    const d = deps({ process: () => Promise.reject(new Error('falló')) });
+    await expect(pickPhoto('library', d)).rejects.toThrow('falló');
+    expect(d.discard).toHaveBeenCalledWith('file:///foto.jpg');
   });
 
   it('pide el permiso de la fuente elegida', async () => {

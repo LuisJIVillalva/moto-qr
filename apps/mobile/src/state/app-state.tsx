@@ -2,7 +2,7 @@ import type { EmergencyProfile, Visibility } from '@moto-qr/shared';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { StoredPhoto } from '@/features/photo/photo';
+import { purgeTemporaryPhotoFiles, type StoredPhoto } from '@/features/photo/photo';
 import { CONSENT_VERSION, type AppStorage, type Consent } from '@/storage/app-storage';
 
 export interface AppState {
@@ -27,10 +27,13 @@ export function AppStateProvider({
   storage,
   children,
   now = () => new Date(),
+  purgePhotoFiles = purgeTemporaryPhotoFiles,
 }: {
   storage: AppStorage;
   children: ReactNode;
   now?: () => Date;
+  /** Borra copias temporales de fotos que hayan quedado en el celular. */
+  purgePhotoFiles?: () => void;
 }) {
   const [status, setStatus] = useState<AppState['status']>('loading');
   const [consent, setConsent] = useState<Consent | null>(null);
@@ -96,16 +99,18 @@ export function AppStateProvider({
 
   const removePhoto = useCallback(async () => {
     await storage.removePhoto();
+    purgePhotoFiles();
     setPhoto(null);
-  }, [storage]);
+  }, [storage, purgePhotoFiles]);
 
   const clearLocalData = useCallback(async () => {
     await storage.clearAll();
+    purgePhotoFiles();
     setConsent(null);
     setProfile(null);
     setPhoto(null);
     setVisibility(await storage.getVisibility());
-  }, [storage]);
+  }, [storage, purgePhotoFiles]);
 
   const value = useMemo<AppState>(
     () => ({

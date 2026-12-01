@@ -4,8 +4,8 @@
 
 - [x] 1.1 Crear `packages/shared/src/theme/palette.ts` con la paleta "oscuro deportivo" y `contrastRatio` (fórmula WCAG); verificar con tests que todos los pares texto/fondo usados cumplen ≥ 4,5:1 (≥ 3:1 en texto grande)
 - [x] 1.2 Web: generar las variables CSS desde la paleta, quitar el tema claro y agregar Barlow Condensed con `next/font/google`; verificar con los E2E de Playwright (axe WCAG 2.1 AA sin violaciones, también con el celular en tema claro) y que el grupo sanguíneo se ve sin scroll
-- [ ] 1.3 App: `theme.ts` desde la paleta, `userInterfaceStyle: "dark"`, encabezados oscuros, tarjetas, íconos y Barlow Condensed en títulos y datos vitales; verificar con los tests de RNTL existentes y capturas en el celular de cada pantalla
-- [ ] 1.4 Verificar que el sticker exportado sigue siendo blanco con QR negro: exportar en el celular y decodificar con jsQR
+- [x] 1.3 App: `theme.ts` desde la paleta, `userInterfaceStyle: "dark"`, encabezados oscuros, tarjetas, íconos y Barlow Condensed en títulos y datos vitales; verificar con los tests de RNTL existentes y capturas en el celular de cada pantalla
+- [x] 1.4 Verificar que el sticker exportado sigue siendo blanco con QR negro: exportar en el celular y decodificar con jsQR
 
 ## 2. Dominio compartido
 
@@ -33,7 +33,7 @@
 
 ## 6. Verificación integral
 
-- [ ] 6.1 En el celular: agregar foto, hacerla pública, abrir la ficha web y ver la foto; volverla privada y comprobar que desaparece de la web; borrar todo y comprobar que la foto ya no está en Storage
+- [x] 6.1 En el celular: agregar foto, hacerla pública, abrir la ficha web y ver la foto; volverla privada y comprobar que desaparece de la web; borrar todo y comprobar que la foto ya no está en Storage
 - [ ] 6.2 Actualizar el flujo de Maestro con la foto y el estilo nuevo, y correrlo en el celular
 
 ## Workflow follow-up
