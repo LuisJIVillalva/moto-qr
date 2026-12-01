@@ -37,11 +37,18 @@
         "expo-image-picker",
         {
           "photosPermission": "MotoQR usa tus fotos para que elijas la foto de tu ficha de emergencia.",
-          "cameraPermission": "MotoQR usa la cámara para sacar la foto de tu ficha de emergencia."
+          "cameraPermission": "MotoQR usa la cámara para sacar la foto de tu ficha de emergencia.",
+          "microphonePermission": false
         }
       ]
     ],
     "scheme": "motoqr",
-    "backgroundColor": "#0B0B0E"
+    "backgroundColor": "#0B0B0E",
+    "extra": {
+      "eas": {
+        "projectId": "ce52b476-6370-4505-98fc-c4a2c5de03d7"
+      }
+    },
+    "owner": "luisji"
   }
 }
