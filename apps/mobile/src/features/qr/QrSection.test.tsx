@@ -1,6 +1,6 @@
 import type * as ReactNative from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, Linking } from 'react-native';
 
 import { QrSection } from './QrSection';
 
@@ -93,5 +93,13 @@ describe('QrSection', () => {
         expect.stringContaining('conexión'),
       );
     });
+  });
+
+  it('abre la ficha web en el navegador', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await render(<QrSection {...props()} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver mi ficha web' }));
+    expect(openURL).toHaveBeenCalledWith('https://mqr.ar/e/X');
   });
 });

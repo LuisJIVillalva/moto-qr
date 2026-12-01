@@ -116,6 +116,46 @@ Página Next.js que se abre al escanear el QR: `/e/<id>`. Se renderiza en el ser
    pnpm --filter @moto-qr/web test:e2e
    ```
 
+## App móvil (`apps/mobile`)
+
+App Expo (React Native) del motociclista: consentimiento, ficha médica cifrada en el celular (SQLite + SQLCipher), visibilidad por campo, QR de emergencia, publicación, regeneración del link y borrado total.
+
+La base cifrada usa SQLCipher, que **no está en Expo Go**: hay que usar un _development build_.
+
+1. Configurar las variables (Supabase y URL base de la ficha web):
+
+   ```bash
+   cp apps/mobile/.env.example apps/mobile/.env.local
+   ```
+
+   Sin estas variables la app funciona igual, pero no publica la ficha ni arma el link del QR.
+
+2. Con un celular Android conectado por USB (con la depuración USB activada), redirigir los puertos para que el celular llegue al backend, a la ficha web y a Metro de esta máquina. Con esto, en `.env.local` se usa `http://localhost:...`:
+
+   ```bash
+   for p in 8081 54321 3000; do adb reverse tcp:$p tcp:$p; done
+   ```
+
+3. Compilar e instalar el development build (la primera vez tarda varios minutos):
+
+   ```bash
+   pnpm --filter @moto-qr/mobile android
+   ```
+
+4. Tests unitarios y de componentes:
+
+   ```bash
+   pnpm --filter @moto-qr/mobile test
+   ```
+
+5. Flujo E2E con [Maestro](https://maestro.mobile.dev) en el celular (necesita el backend y la ficha web corriendo):
+
+   ```bash
+   maestro test apps/mobile/e2e/emergency-flow.yaml
+   ```
+
+`android/` e `ios/` no se versionan: Expo los genera desde `app.json`. Para iOS hace falta un Mac o [EAS Build](https://docs.expo.dev/build/introduction/).
+
 ## Convenciones
 
 - **Commits**: [Conventional Commits](https://www.conventionalcommits.org/es/) (`feat:`, `fix:`, `chore:`, `docs:`, `test:`…). El hook `commit-msg` rechaza mensajes que no cumplen.

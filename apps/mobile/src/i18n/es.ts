@@ -92,6 +92,7 @@ export const es = {
     },
     truncated: 'No todos los datos públicos entran en el QR: el resto se ve en la ficha web.',
     reprint: 'Cambiaron tus datos vitales: el sticker impreso quedó desactualizado. Reimprimilo.',
+    openCard: 'Ver mi ficha web',
     exportPrint: 'Exportar para imprimir',
     exportWallpaper: 'Usar como fondo de pantalla',
     wallpaperTitle: 'EMERGENCIA – escanear',

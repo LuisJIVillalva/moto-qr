@@ -1,0 +1,52 @@
+# Tarea 7.1: consentimiento → cargar ficha → generar QR → abrir link → ficha web correcta.
+# Requiere: backend local (db:start), ficha web en :3000 y el celular con `adb reverse`
+# de los puertos 8081, 54321 y 3000 (ver README).
+appId: app.motoqr.mobile
+---
+- launchApp:
+    clearState: true
+
+# Consentimiento
+- assertVisible: 'Tu privacidad'
+- tapOn: 'Acepto'
+
+# Cargar la ficha
+- tapOn: 'Cargar mi ficha'
+- tapOn: 'Nombre para mostrar'
+- inputText: 'Juan Perez'
+- tapOn: 'O+'
+- tapOn: 'Alergias (una por línea)'
+- inputText: 'Penicilina'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Agregar contacto'
+- tapOn: 'Agregar contacto'
+- tapOn: 'Nombre'
+- inputText: 'Maria'
+- scrollUntilVisible:
+    element: 'Teléfono con código de país.*'
+- tapOn: 'Teléfono con código de país.*'
+- inputText: '+5491155550000'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Guardar'
+- tapOn: 'Guardar'
+
+# QR generado y ficha publicada
+- assertVisible: 'Mi código QR'
+- extendedWaitUntil:
+    visible: 'Ficha publicada y al día.'
+    timeout: 20000
+- takeScreenshot: qr-generado
+
+# Abrir el link de la ficha web
+- scrollUntilVisible:
+    element: 'Ver mi ficha web'
+- tapOn: 'Ver mi ficha web'
+- extendedWaitUntil:
+    visible: 'EMERGENCIA MÉDICA'
+    timeout: 20000
+- assertVisible: 'O+'
+- assertVisible: 'Penicilina'
+- assertVisible: 'Llamar a Maria'
+- takeScreenshot: ficha-web

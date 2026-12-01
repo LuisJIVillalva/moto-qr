@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Linking, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { Button } from '@/ui/Button';
@@ -91,6 +91,11 @@ export function QrSection({
         </Text>
       )}
 
+      <Button
+        label={t('qr.openCard')}
+        variant="secondary"
+        onPress={() => void Linking.openURL(content.url)}
+      />
       <Button label={t('qr.exportPrint')} onPress={() => void onExportPrint()} />
       <Button
         label={t('qr.exportWallpaper')}
