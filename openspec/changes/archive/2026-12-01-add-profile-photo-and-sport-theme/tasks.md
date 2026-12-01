@@ -15,7 +15,7 @@
 
 - [x] 3.1 Habilitar `storage-api` en la config local y crear con una migración el bucket privado `card-photos` (solo JPEG, máx. 300 KB) con políticas por dueño; verificar con tests de integración que el dueño sube y borra su foto, otro usuario no puede leerla, reemplazarla ni borrarla, y anon no puede listar ni leer
 - [x] 3.2 `get_public_card` devuelve el `owner` y la Edge Function sirve la imagen en `GET /card/<id>/photo` solo si `hasPhoto`, sin exponer el dueño ni la ruta en Storage; verificar con tests unitarios del handler e integración (con foto pública se entrega; con privada, sin archivo o revocada, 404 genérico)
-- [ ] 3.3 Ajustar el job de CI del backend para levantar Storage y verificar que el job pasa
+- [x] 3.3 Ajustar el job de CI del backend para levantar Storage y verificar que el job pasa. Verificado: el job "Tests de integración del backend" pasa en el CI de los PR #9 a #15
 
 ## 4. App: foto del perfil
 
@@ -34,7 +34,7 @@
 ## 6. Verificación integral
 
 - [x] 6.1 En el celular: agregar foto, hacerla pública, abrir la ficha web y ver la foto; volverla privada y comprobar que desaparece de la web; borrar todo y comprobar que la foto ya no está en Storage
-- [ ] 6.2 Actualizar el flujo de Maestro con la foto y el estilo nuevo, y correrlo en el celular
+- [x] 6.2 Actualizar el flujo de Maestro con la foto y el estilo nuevo, y correrlo en el celular. Verificado el 2026-12-01 en el Samsung A13: el flujo completo pasa (foto de la galería con recorte, ficha, QR publicado, foto hecha pública, link abierto) y el backend local confirma `hasPhoto` y sirve la foto. Las fallas intermitentes venían del teclado abierto, que tapaba botones (el toque en "O+" escribía en el nombre); el flujo ahora lo cierra con Enter antes de tocarlos
 
 ## Workflow follow-up
 

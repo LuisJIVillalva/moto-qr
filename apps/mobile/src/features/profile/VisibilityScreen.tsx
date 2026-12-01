@@ -24,6 +24,7 @@ export function VisibilityScreen({
           <View key={field} style={[ui.row, { minHeight: 52 }]}>
             <Text style={ui.body}>{label}</Text>
             <Switch
+              testID={`visibility.${field}`}
               accessibilityLabel={label}
               value={visibility[field]}
               onValueChange={(isPublic) =>
