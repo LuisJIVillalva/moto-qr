@@ -30,8 +30,8 @@ Las tareas marcadas **(vos)** requieren la cuenta o una acción del usuario: cre
 ## 5. App Android
 
 - [x] 5.1 **(vos)** Crear la cuenta de Expo (si no existe) e iniciar sesión en la CLI de EAS; vincular el proyecto (`eas init`, que agrega el `projectId` a `app.json`). Proyecto `@luisji/moto-qr`. De lo que escribió `eas init` se conservó solo `projectId` y `owner`: también volcaba la config resuelta, con el permiso `RECORD_AUDIO` que pide `expo-image-picker` para video; MotoQR no graba audio, así que el plugin queda con `microphonePermission: false`
-- [ ] 5.2 Generar el APK de producción (`eas build --platform android --profile production`); verificar que el build termina y que la clave de firma queda guardada en EAS
-- [ ] 5.3 Instalar el APK en el celular y probar el flujo completo contra producción: cargar la ficha, publicar, escanear el QR con otro celular **sin la app y con datos móviles** (fuera del Wi-Fi) y abrir la ficha; foto pública y privada; borrado total
+- [x] 5.2 Generar el APK de producción (`eas build --platform android --profile production`); verificar que el build termina y que la clave de firma queda guardada en EAS. Verificado: versionCode 2, keystore generado y guardado por EAS; el APK apunta a producción (sin `localhost`) y no pide `RECORD_AUDIO`
+- [x] 5.3 Instalar el APK en el celular y probar el flujo completo contra producción: cargar la ficha, publicar, escanear el QR con otro celular **sin la app y con datos móviles** (fuera del Wi-Fi) y abrir la ficha; foto pública y privada; borrado total. Verificado por el usuario el 2026-12-01 en el Samsung A13 con el APK de producción
 
 ## Workflow follow-up
 
