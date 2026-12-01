@@ -3,7 +3,7 @@
 ## 1. Paleta compartida e identidad visual base
 
 - [x] 1.1 Crear `packages/shared/src/theme/palette.ts` con la paleta "oscuro deportivo" y `contrastRatio` (fórmula WCAG); verificar con tests que todos los pares texto/fondo usados cumplen ≥ 4,5:1 (≥ 3:1 en texto grande)
-- [ ] 1.2 Web: generar las variables CSS desde la paleta, quitar el tema claro y agregar Barlow Condensed con `next/font/google`; verificar con los E2E de Playwright (axe WCAG 2.1 AA sin violaciones, también con el celular en tema claro) y que el grupo sanguíneo se ve sin scroll
+- [x] 1.2 Web: generar las variables CSS desde la paleta, quitar el tema claro y agregar Barlow Condensed con `next/font/google`; verificar con los E2E de Playwright (axe WCAG 2.1 AA sin violaciones, también con el celular en tema claro) y que el grupo sanguíneo se ve sin scroll
 - [ ] 1.3 App: `theme.ts` desde la paleta, `userInterfaceStyle: "dark"`, encabezados oscuros, tarjetas, íconos y Barlow Condensed en títulos y datos vitales; verificar con los tests de RNTL existentes y capturas en el celular de cada pantalla
 - [ ] 1.4 Verificar que el sticker exportado sigue siendo blanco con QR negro: exportar en el celular y decodificar con jsQR
 
@@ -29,7 +29,7 @@
 
 ## 5. Web: foto en la ficha pública
 
-- [ ] 5.1 Ruta `/e/<id>/foto` que reenvía la imagen de la Edge Function, con `no-store` y `noindex`, y la ficha la muestra junto al encabezado con texto alternativo; verificar con Playwright (con foto, sin foto y ficha inexistente, usando la API falsa)
+- [x] 5.1 Ruta `/e/<id>/foto` que reenvía la imagen de la Edge Function, con `no-store` y `noindex`, y la ficha la muestra junto al encabezado con texto alternativo; verificar con Playwright (con foto, sin foto y ficha inexistente, usando la API falsa)
 
 ## 6. Verificación integral
 

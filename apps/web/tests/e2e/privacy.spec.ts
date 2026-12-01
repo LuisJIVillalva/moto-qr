@@ -31,7 +31,7 @@ test('inexistente, revocado e inválido muestran la misma página genérica', as
   const invalid = await visit('no-es-un-id');
 
   expect(missing.status).toBe(404);
-  expect(missing.text).toContain('Ficha no disponible');
+  expect(missing.text).toMatch(/ficha no disponible/i);
   expect(missing.robots).toContain('noindex');
   expect(revoked).toEqual(missing);
   expect(invalid).toEqual(missing);
