@@ -6,7 +6,7 @@ Las tareas marcadas **(vos)** requieren la cuenta o una acción del usuario: cre
 
 - [x] 1.1 Separar la config de auth de producción: `config.jsonc` (con el límite de 300 usuarios anónimos por hora) queda solo para local y CI y **no** se empuja a producción con `config push`; en producción la auth se configura en el panel (login anónimo activado, límite por defecto). Verificado: documentado en el README y se comprueba en 2.3
 - [x] 1.2 Agregar `apps/web/vercel.json` (región `gru1`; Vercel detecta solo el monorepo pnpm); verificar con el primer despliegue (3.2) que el build termina y las funciones corren en `gru1`. Verificado: tras el merge, `x-vercel-id: gru1::gru1` (antes del merge corría en `iad1`)
-- [ ] 1.3 Agregar `apps/mobile/eas.json` con el perfil `production` (APK, variables `EXPO_PUBLIC_*` de producción); verificar con `eas config --profile production`
+- [x] 1.3 Agregar `apps/mobile/eas.json` con el perfil `production` (APK, variables `EXPO_PUBLIC_*` de producción); verificar con `eas config --profile production`. Verificado: APK, `autoIncrement` y las tres variables de producción
 - [x] 1.4 Agregar `.github/workflows/keep-alive.yml` (cron diario que pide la Edge Function y la ficha web, y falla si alguna no responde); verificar corriéndolo a mano contra el entorno local
 - [x] 1.5 Documentar en el README el despliegue de cada parte, las variables y secretos, el keep-alive (y que GitHub lo desactiva tras 60 días sin actividad) y el supuesto de uso no comercial de Vercel Hobby; verificar que los comandos documentados coinciden con los usados
 
@@ -29,7 +29,7 @@ Las tareas marcadas **(vos)** requieren la cuenta o una acción del usuario: cre
 
 ## 5. App Android
 
-- [ ] 5.1 **(vos)** Crear la cuenta de Expo (si no existe) e iniciar sesión en la CLI de EAS; vincular el proyecto (`eas init`, que agrega el `projectId` a `app.json`)
+- [x] 5.1 **(vos)** Crear la cuenta de Expo (si no existe) e iniciar sesión en la CLI de EAS; vincular el proyecto (`eas init`, que agrega el `projectId` a `app.json`). Proyecto `@luisji/moto-qr`. De lo que escribió `eas init` se conservó solo `projectId` y `owner`: también volcaba la config resuelta, con el permiso `RECORD_AUDIO` que pide `expo-image-picker` para video; MotoQR no graba audio, así que el plugin queda con `microphonePermission: false`
 - [ ] 5.2 Generar el APK de producción (`eas build --platform android --profile production`); verificar que el build termina y que la clave de firma queda guardada en EAS
 - [ ] 5.3 Instalar el APK en el celular y probar el flujo completo contra producción: cargar la ficha, publicar, escanear el QR con otro celular **sin la app y con datos móviles** (fuera del Wi-Fi) y abrir la ficha; foto pública y privada; borrado total
 
