@@ -45,7 +45,7 @@ pnpm install
 | `pnpm test`                                   | Tests de todos los paquetes                   |
 | `pnpm --filter @moto-qr/shared test:coverage` | Tests de `shared` con mínimo de 80% cobertura |
 
-CI (`.github/workflows/ci.yml`) corre formato, lint, typecheck, tests, los tests de integración del backend y la validación de OpenSpec en cada PR.
+CI (`.github/workflows/ci.yml`) corre formato, lint, typecheck, tests, los tests de integración del backend, los E2E de la ficha web y la validación de OpenSpec en cada PR.
 
 ## Backend local (Supabase)
 
@@ -88,6 +88,33 @@ Piezas principales:
 - `public_cards`: guarda **solo** la proyección pública de cada ficha. Row Level Security: cada usuario (anónimo) ve y escribe solo su fila.
 - Funciones para la app: `publish_card(card_id, payload)`, `rotate_card(new_card_id, payload)` y `delete_my_cards()`.
 - Lectura pública: `GET <FUNCTIONS_URL>/card/<id>`, sin login, con `noindex` y `no-store`. Un id inexistente, revocado o inválido devuelven la misma respuesta 404. Máximo 30 pedidos por minuto por IP (se guarda el hash de la IP, no la IP).
+- Si la función recibe el secreto `CARD_PROXY_SECRET`, confía en la IP del visitante que le reenvía la ficha web (`x-moto-client-ip`). Sin ese secreto, todos los pedidos de la web contarían como uno solo. En local se configura en `apps/backend/supabase/functions/.env` (no se versiona); en producción, con `supabase secrets set`.
+
+## Ficha web (`apps/web`)
+
+Página Next.js que se abre al escanear el QR: `/e/<id>`. Se renderiza en el servidor, sin login, y muestra primero grupo sanguíneo, alergias y condiciones críticas, después los botones para llamar a los contactos y al final el resto de los datos públicos.
+
+1. Copiar las variables de entorno y completar `CARD_API_URL` (con el backend local, la `FUNCTIONS_URL` de `db:status`):
+
+   ```bash
+   cp apps/web/.env.example apps/web/.env.local
+   ```
+
+2. Levantar en desarrollo en http://localhost:3000:
+
+   ```bash
+   pnpm --filter @moto-qr/web dev
+   ```
+
+3. Tests E2E (Playwright, emulando un celular). Levantan solos una API falsa y un build de producción; la primera vez hay que instalar Chromium:
+
+   ```bash
+   pnpm --filter @moto-qr/web exec playwright install chromium
+   ```
+
+   ```bash
+   pnpm --filter @moto-qr/web test:e2e
+   ```
 
 ## Convenciones
 

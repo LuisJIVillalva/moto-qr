@@ -1,0 +1,21 @@
+{
+  "activeId": "Act1veCard0000000000AA",
+  "revokedId": "Rev0kedCard00000000000",
+  "missingId": "M1ss1ngCard00000000000",
+  "updatedAt": "2026-11-30T15:30:00.000Z",
+  "card": {
+    "displayName": "Juan Pérez",
+    "birthDate": "1990-05-17",
+    "bloodType": "O+",
+    "allergies": ["Penicilina", "Látex"],
+    "conditions": ["Diabetes tipo 1"],
+    "medications": ["Insulina"],
+    "insurance": { "provider": "OSDE", "memberNumber": "123456" },
+    "organDonor": "yes",
+    "notes": "Usa lentes de contacto",
+    "contacts": [
+      { "name": "María", "relationship": "esposa", "phone": "+5491155550000" },
+      { "name": "Pedro", "relationship": "hermano", "phone": "+5491155551111" }
+    ]
+  }
+}

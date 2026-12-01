@@ -105,6 +105,35 @@ describe('createCardHandler', () => {
 });
 
 describe('clientIp', () => {
+  const SECRET = 'secreto-compartido';
+  const proxied = (secret: string) =>
+    new Headers({
+      'x-moto-proxy-secret': secret,
+      'x-moto-client-ip': '198.51.100.50',
+      'cf-connecting-ip': '192.0.2.1',
+    });
+
+  it('confía en la IP reenviada por la ficha web si el secreto coincide', () => {
+    expect(clientIp(proxied(SECRET), SECRET)).toBe('198.51.100.50');
+  });
+
+  it('ignora la IP reenviada si el secreto no coincide o no está configurado', () => {
+    expect(clientIp(proxied('otro-secreto-de-igual-largo'), SECRET)).toBe('192.0.2.1');
+    expect(clientIp(proxied('corto'), SECRET)).toBe('192.0.2.1');
+    expect(clientIp(proxied(SECRET), undefined)).toBe('192.0.2.1');
+  });
+
+  it('el handler usa la IP reenviada para el rate limiting', async () => {
+    const hitRateLimit = jest.fn(() => Promise.resolve(true));
+    const handler = createCardHandler({
+      fetchCard: () => Promise.resolve(null),
+      hitRateLimit,
+      trustedProxySecret: SECRET,
+    });
+    await handler(new Request(`http://localhost/card/${VALID_ID}`, { headers: proxied(SECRET) }));
+    expect(hitRateLimit).toHaveBeenCalledWith(await hashKey('198.51.100.50'));
+  });
+
   it.each([
     [{ 'cf-connecting-ip': '198.51.100.1', 'x-forwarded-for': '203.0.113.9' }, '198.51.100.1'],
     [{ 'x-forwarded-for': '203.0.113.9, 10.0.0.1' }, '203.0.113.9'],

@@ -10,3 +10,8 @@ coverage/
 !.env.example
 .DS_Store
 *.log
+
+# Next.js
+next-env.d.ts
+playwright-report/
+test-results/

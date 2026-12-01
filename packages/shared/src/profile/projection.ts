@@ -1,29 +1,37 @@
-import type {
-  BloodType,
-  EmergencyContact,
-  EmergencyProfile,
-  Insurance,
-  OrganDonor,
+import { z } from 'zod';
+
+import {
+  BLOOD_TYPES,
+  emergencyContactSchema,
+  insuranceSchema,
+  MAX_CONTACTS,
+  ORGAN_DONOR_OPTIONS,
+  type EmergencyProfile,
 } from './schema';
 import type { Visibility } from './visibility';
 
 /**
  * Parte pública de la ficha: lo único que sale del dispositivo (QR y servidor).
  * Un campo ausente significa que el usuario lo marcó como privado.
+ *
+ * La ficha web y el backend validan con este esquema lo que reciben; las claves
+ * desconocidas se descartan.
  */
-export interface PublicProjection {
-  displayName?: string;
-  birthDate?: string;
-  bloodType?: BloodType;
-  allergies?: string[];
-  conditions?: string[];
-  medications?: string[];
-  insurance?: Insurance;
-  organDonor?: OrganDonor;
-  notes?: string;
+export const publicProjectionSchema = z.object({
+  displayName: z.string().optional(),
+  birthDate: z.string().optional(),
+  bloodType: z.enum(BLOOD_TYPES).optional(),
+  allergies: z.array(z.string()).optional(),
+  conditions: z.array(z.string()).optional(),
+  medications: z.array(z.string()).optional(),
+  insurance: insuranceSchema.optional(),
+  organDonor: z.enum(ORGAN_DONOR_OPTIONS).optional(),
+  notes: z.string().optional(),
   /** Contactos públicos en orden de prioridad; el principal va primero si es público. */
-  contacts: EmergencyContact[];
-}
+  contacts: z.array(emergencyContactSchema).max(MAX_CONTACTS),
+});
+
+export type PublicProjection = z.output<typeof publicProjectionSchema>;
 
 /**
  * Arma la proyección pública copiando SOLO los campos permitidos (lista blanca).
