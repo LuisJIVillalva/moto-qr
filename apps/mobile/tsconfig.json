@@ -1,4 +1,11 @@
 {
-  "extends": "../../tsconfig.base.json",
-  "include": ["src"]
+  // Primero la base estricta del monorepo; después la de Expo (módulos, JSX y lib de React Native).
+  "extends": ["../../tsconfig.base.json", "expo/tsconfig.base"],
+  "compilerOptions": {
+    "types": ["jest"],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "*.ts", "expo-env.d.ts", ".expo/types/**/*.ts"]
 }
