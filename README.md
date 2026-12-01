@@ -159,6 +159,70 @@ La base cifrada usa SQLCipher, que **no está en Expo Go**: hay que usar un _dev
 
 `android/` no se versiona: Expo lo genera desde `app.json`. La app iOS está fuera de alcance por ahora.
 
+## Producción (planes gratuitos)
+
+| Pieza                                              | Servicio                          | Región             |
+| -------------------------------------------------- | --------------------------------- | ------------------ |
+| Base, login anónimo, Storage, Edge Function `card` | Supabase Free                     | São Paulo          |
+| Ficha web (`apps/web`)                             | Vercel Hobby                      | `gru1` (São Paulo) |
+| App Android                                        | EAS Build (APK)                   | —                  |
+| Ping diario                                        | GitHub Actions (`keep-alive.yml`) | —                  |
+
+Por qué así: ver `openspec/changes/deploy-production/design.md`. La ficha tiene que abrir en < 2 s, y Render Free duerme el servicio (30–60 s para despertar).
+
+> **Uso no comercial.** El plan Hobby de Vercel es para proyectos personales o no comerciales. Si MotoQR pasa a uso comercial, hay que migrar la web a Vercel Pro o a Cloudflare Workers; el código no cambia.
+
+### Backend (Supabase)
+
+Desde `apps/backend`, con la CLI del proyecto:
+
+```bash
+./node_modules/.bin/supabase login
+./node_modules/.bin/supabase link --project-ref <ref>
+./node_modules/.bin/supabase db push
+./node_modules/.bin/supabase secrets set CARD_PROXY_SECRET=<secreto>
+./node_modules/.bin/supabase functions deploy card --no-verify-jwt
+```
+
+- **No usar `supabase config push`**: `config.jsonc` es la config local y de CI (sube a 300 por hora el límite de usuarios anónimos para los tests). En producción, la configuración de auth se hace en el panel de Supabase: activar _Anonymous sign-ins_ y dejar el límite por defecto.
+- `CARD_PROXY_SECRET`: 32 bytes aleatorios (`openssl rand -hex 32`). Va en los secretos de la función y en Vercel; nunca en el repo.
+
+### Ficha web (Vercel)
+
+Proyecto de Vercel con raíz `apps/web` (región fijada en `apps/web/vercel.json`), publicado en **https://moto-qr-phi.vercel.app**: es la URL que va en los QR, así que no hay que renombrar el proyecto ni quitarle el dominio. _Deployment Protection_ en _Standard_ (protege solo los previews; el dominio de producción tiene que ser público). Variables de entorno:
+
+- `CARD_API_URL` = `https://<ref>.supabase.co/functions/v1`
+- `CARD_PROXY_SECRET` = el mismo secreto que la función
+
+Cada push a `main` se despliega solo; cada PR tiene su preview.
+
+### Ping diario (keep-alive)
+
+Supabase Free pausa el proyecto tras 7 días sin actividad, y una ficha pausada no abre. `.github/workflows/keep-alive.yml` corre `scripts/keep-alive.sh` todos los días y consulta la Edge Function y la ficha web; si algo falla, GitHub avisa por email. Necesita estas variables del repo (_Settings → Secrets and variables → Actions → Variables_):
+
+- `SUPABASE_FUNCTIONS_URL` = `https://<ref>.supabase.co/functions/v1`
+- `CARD_BASE_URL` = URL de la ficha web en Vercel
+
+GitHub desactiva los workflows programados si el repo pasa 60 días sin actividad: en ese caso hay que reactivarlo desde la pestaña _Actions_.
+
+Para probarlo a mano:
+
+```bash
+FUNCTIONS_URL=https://<ref>.supabase.co/functions/v1 CARD_BASE_URL=https://<web> scripts/keep-alive.sh
+```
+
+### App Android (EAS Build)
+
+Desde `apps/mobile`, con una cuenta de Expo:
+
+```bash
+pnpm exec eas login
+pnpm exec eas init
+pnpm exec eas build --platform android --profile production
+```
+
+El perfil `production` de `eas.json` genera un APK con las variables `EXPO_PUBLIC_*` de producción. La URL de Supabase y la clave anon son públicas por diseño: RLS protege los datos. EAS guarda la clave de firma de Android: **no borres el proyecto de Expo**, porque las actualizaciones tienen que firmarse con la misma clave.
+
 ## Convenciones
 
 - **Commits**: [Conventional Commits](https://www.conventionalcommits.org/es/) (`feat:`, `fix:`, `chore:`, `docs:`, `test:`…). El hook `commit-msg` rechaza mensajes que no cumplen.
