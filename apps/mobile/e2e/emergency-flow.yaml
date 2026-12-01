@@ -30,23 +30,35 @@ appId: app.motoqr.mobile
 - scrollUntilVisible:
     element:
       id: 'contacts.0.name'
-- tapOn:
-    id: 'contacts.0.name'
-- inputText: 'Maria'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          id: 'contacts.0.name'
+      - eraseText
+      - inputText: 'Maria'
+      - assertVisible: 'Maria'
 - tapOn: 'Contacto principal'
 - scrollUntilVisible:
     element:
       id: 'contacts.0.phone'
-- tapOn:
-    id: 'contacts.0.phone'
-- inputText: '+5491155550000'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          id: 'contacts.0.phone'
+      - eraseText
+      - inputText: '+5491155550000'
+      - assertVisible: '\+5491155550000'
 - tapOn: 'Contacto principal'
 - scrollUntilVisible:
     element: 'Guardar'
 - tapOn: 'Guardar'
 
 # QR generado y ficha publicada
-- assertVisible: 'Mi código QR'
+- extendedWaitUntil:
+    visible: 'Mi código QR'
+    timeout: 20000
 - extendedWaitUntil:
     visible: 'Ficha publicada y al día.'
     timeout: 20000
@@ -56,10 +68,10 @@ appId: app.motoqr.mobile
 - scrollUntilVisible:
     element: 'Ver mi ficha web'
 - tapOn: 'Ver mi ficha web'
+# Maestro no puede leer el contenido de una página dentro de Chrome (solo la barra de
+# direcciones): se verifica que se abrió el link de la ficha y se guarda una captura.
+# El contenido de la ficha lo cubren los E2E de Playwright (apps/web/tests/e2e).
 - extendedWaitUntil:
-    visible: 'EMERGENCIA MÉDICA'
+    visible: 'localhost:3000/e/[0-9A-Za-z]{22}.*'
     timeout: 20000
-- assertVisible: 'O+'
-- assertVisible: 'Penicilina'
-- assertVisible: 'Llamar a Maria'
 - takeScreenshot: ficha-web

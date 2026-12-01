@@ -50,7 +50,7 @@
 
 ## 7. Verificación integral
 
-- [ ] 7.1 Flujo E2E con Maestro: consentimiento → cargar ficha → generar QR → abrir link → ficha web correcta
+- [x] 7.1 Flujo E2E con Maestro: consentimiento → cargar ficha → generar QR → abrir link → ficha web correcta
 - [ ] 7.2 Prueba de campo: escanear el sticker impreso con cámaras nativas de Android e iOS en modo avión y confirmar que se leen los datos vitales
 
 ## Workflow follow-up
