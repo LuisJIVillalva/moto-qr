@@ -5,7 +5,7 @@ Las tareas marcadas **(vos)** requieren la cuenta o una acción del usuario: cre
 ## 1. Preparar el repo para producción
 
 - [x] 1.1 Separar la config de auth de producción: `config.jsonc` (con el límite de 300 usuarios anónimos por hora) queda solo para local y CI y **no** se empuja a producción con `config push`; en producción la auth se configura en el panel (login anónimo activado, límite por defecto). Verificado: documentado en el README y se comprueba en 2.3
-- [ ] 1.2 Agregar `apps/web/vercel.json` (región `gru1`; Vercel detecta solo el monorepo pnpm); verificar con el primer despliegue (3.2) que el build termina y las funciones corren en `gru1`
+- [x] 1.2 Agregar `apps/web/vercel.json` (región `gru1`; Vercel detecta solo el monorepo pnpm); verificar con el primer despliegue (3.2) que el build termina y las funciones corren en `gru1`. Verificado: tras el merge, `x-vercel-id: gru1::gru1` (antes del merge corría en `iad1`)
 - [ ] 1.3 Agregar `apps/mobile/eas.json` con el perfil `production` (APK, variables `EXPO_PUBLIC_*` de producción); verificar con `eas config --profile production`
 - [x] 1.4 Agregar `.github/workflows/keep-alive.yml` (cron diario que pide la Edge Function y la ficha web, y falla si alguna no responde); verificar corriéndolo a mano contra el entorno local
 - [x] 1.5 Documentar en el README el despliegue de cada parte, las variables y secretos, el keep-alive (y que GitHub lo desactiva tras 60 días sin actividad) y el supuesto de uso no comercial de Vercel Hobby; verificar que los comandos documentados coinciden con los usados
@@ -20,12 +20,12 @@ Las tareas marcadas **(vos)** requieren la cuenta o una acción del usuario: cre
 ## 3. Ficha web en Vercel
 
 - [x] 3.1 **(vos)** Iniciar sesión en Vercel e importar el repo (raíz `apps/web`); elegir el nombre del proyecto, que define la URL de los QR. Quedó `https://moto-qr-phi.vercel.app` (`moto-qr.vercel.app` es de otra persona)
-- [ ] 3.2 Configurar `CARD_API_URL` y `CARD_PROXY_SECRET` en Vercel y desplegar `main`; verificar que `/e/<id-inexistente>` responde la página genérica 404 con `noindex`
-- [ ] 3.3 Verificar rendimiento y privacidad en producción: datos vitales en < 2 s con 3G simulado y cabeceras `no-store`/`noindex` (correr los E2E de Playwright contra la URL de producción con una ficha de prueba)
+- [x] 3.2 Configurar `CARD_API_URL` y `CARD_PROXY_SECRET` en Vercel y desplegar `main`; verificar que `/e/<id-inexistente>` responde la página genérica 404 con `noindex`
+- [x] 3.3 Verificar rendimiento y privacidad en producción: datos vitales en < 2 s con 3G simulado y cabeceras `no-store`/`noindex`. Verificado con Playwright (Chromium móvil) contra producción y una ficha de prueba borrada al final: grupo sanguíneo y alergias visibles en ~0,5 s con 3G rápido y ~0,6 s con 3G lento; sin red simulada, 200–300 ms; `no-store`, `noindex` y sin el id del dueño. No se corrió la suite E2E: usa una API falsa local
 
 ## 4. Mantener viva la base
 
-- [ ] 4.1 Configurar en GitHub las variables del keep-alive (URL de funciones y de la web) y correr el workflow a mano; verificar que termina en verde y que una URL rota lo hace fallar
+- [x] 4.1 Configurar en GitHub las variables del keep-alive (URL de funciones y de la web) y correr el workflow a mano; verificar que termina en verde y que una URL rota lo hace fallar. Verificado: la corrida manual terminó en verde; una URL rota también respondía 404 (de Vercel o Supabase) y pasaba, así que el script ahora exige además `X-Robots-Tag: noindex`, que solo trae el 404 de MotoQR; con eso una URL rota falla
 
 ## 5. App Android
 
