@@ -12,9 +12,11 @@ import {
 } from './handler';
 
 const VALID_ID = '3fK9xQ2LmP7vR1tZ8bN4cD';
+const OWNER = '11111111-2222-3333-4444-555555555555';
 const card: PublicCard = {
   payload: { bloodType: 'O+', contacts: [] },
   updatedAt: '2026-11-30T12:00:00.000Z',
+  owner: OWNER,
 };
 
 const setup = (overrides: Partial<CardHandlerDeps> = {}) => {
@@ -101,6 +103,54 @@ describe('createCardHandler', () => {
     const response = await handler(get(`/card/${VALID_ID}`));
     expect(response.status).toBe(500);
     expect(await response.text()).not.toContain('secreto');
+  });
+});
+
+describe('foto de la ficha: GET /card/<id>/photo', () => {
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+  const withPhoto: PublicCard = { ...card, payload: { ...card.payload, hasPhoto: true } };
+
+  it('con foto pública devuelve la imagen JPEG sin caché', async () => {
+    const downloadPhoto = jest.fn(() => Promise.resolve(JPEG));
+    const { handler } = setup({ fetchCard: () => Promise.resolve(withPhoto), downloadPhoto });
+
+    const response = await handler(get(`/card/${VALID_ID}/photo`));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/jpeg');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(JPEG);
+    expect(downloadPhoto).toHaveBeenCalledWith(OWNER);
+  });
+
+  it('la ficha nunca devuelve el dueño ni la ubicación de la foto', async () => {
+    const { handler } = setup({ fetchCard: () => Promise.resolve(withPhoto) });
+    const text = await (await handler(get(`/card/${VALID_ID}`))).text();
+    expect(text).not.toContain(OWNER);
+    expect(text).not.toContain('storage');
+  });
+
+  it('sin hasPhoto responde lo mismo que una ficha inexistente', async () => {
+    const downloadPhoto = jest.fn(() => Promise.resolve(JPEG));
+    const { handler } = setup({ downloadPhoto });
+
+    const photo = await snapshot(await handler(get(`/card/${VALID_ID}/photo`)));
+    const missing = await snapshot(await handler(get('/card/AAAAAAAAAAAAAAAAAAAAAA')));
+    expect(photo).toEqual(missing);
+    expect(downloadPhoto).not.toHaveBeenCalled();
+  });
+
+  it('si la foto no existe en Storage responde la respuesta genérica', async () => {
+    const { handler } = setup({
+      fetchCard: () => Promise.resolve(withPhoto),
+      downloadPhoto: () => Promise.resolve(null),
+    });
+    expect((await handler(get(`/card/${VALID_ID}/photo`))).status).toBe(404);
+  });
+
+  it('rutas desconocidas bajo la ficha responden la respuesta genérica', async () => {
+    const { handler } = setup();
+    expect((await handler(get(`/card/${VALID_ID}/otra`))).status).toBe(404);
+    expect((await handler(get(`/card/${VALID_ID}/photo/extra`))).status).toBe(404);
   });
 });
 

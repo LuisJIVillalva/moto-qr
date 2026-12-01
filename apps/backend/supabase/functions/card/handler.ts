@@ -13,6 +13,8 @@ export const RATE_LIMIT = { maxRequests: 30, windowSeconds: 60 } as const;
 export interface PublicCard {
   payload: Record<string, unknown>;
   updatedAt: string;
+  /** Dueño de la ficha: solo se usa en el servidor para firmar la foto; nunca se devuelve. */
+  owner: string;
 }
 
 export interface CardHandlerDeps {
@@ -20,6 +22,12 @@ export interface CardHandlerDeps {
   fetchCard: (cardId: string) => Promise<PublicCard | null>;
   /** Registra un pedido para la clave y devuelve true si sigue dentro del límite. */
   hitRateLimit: (key: string) => Promise<boolean>;
+  /**
+   * Descarga la foto del dueño desde el bucket privado (service_role), o null si no hay.
+   * La imagen se sirve desde esta función: nunca se expone la ubicación en Storage, que
+   * incluye el id del dueño.
+   */
+  downloadPhoto?: (owner: string) => Promise<Uint8Array<ArrayBuffer> | null>;
   /**
    * Secreto compartido con el servidor de la ficha web. Si un pedido lo trae, se confía en
    * la IP del visitante que reenvía; si no, se usa la IP de quien llama.
@@ -81,14 +89,34 @@ export const hashKey = async (value: string): Promise<string> => {
 };
 
 /** Extrae el id de rutas como `/card/<id>` o `/functions/v1/card/<id>`. */
-export const cardIdFromPath = (pathname: string): string | undefined => {
+export const cardIdFromPath = (pathname: string): string | undefined =>
+  parseCardPath(pathname).cardId;
+
+/** Rutas: `/card/<id>` (ficha) y `/card/<id>/photo` (foto pública). */
+export const parseCardPath = (
+  pathname: string,
+): { cardId: string | undefined; resource: 'card' | 'photo' | 'unknown' } => {
   const segments = pathname.split('/').filter(Boolean);
   const index = segments.lastIndexOf('card');
-  return index === -1 ? undefined : segments[index + 1];
+  if (index === -1) return { cardId: undefined, resource: 'unknown' };
+  const rest = segments.slice(index + 2);
+  const resource =
+    rest.length === 0 ? 'card' : rest.length === 1 && rest[0] === 'photo' ? 'photo' : 'unknown';
+  return { cardId: segments[index + 1], resource };
 };
 
+const photoResponse = (bytes: Uint8Array<ArrayBuffer>): Response =>
+  new Response(bytes, {
+    status: 200,
+    headers: {
+      ...BASE_HEADERS,
+      'Content-Type': 'image/jpeg',
+      'Content-Length': String(bytes.byteLength),
+    },
+  });
+
 export const createCardHandler =
-  ({ fetchCard, hitRateLimit, trustedProxySecret }: CardHandlerDeps) =>
+  ({ fetchCard, hitRateLimit, downloadPhoto, trustedProxySecret }: CardHandlerDeps) =>
   async (request: Request): Promise<Response> => {
     if (request.method !== 'GET') {
       return json(405, { error: 'method_not_allowed' }, { Allow: 'GET' });
@@ -106,11 +134,20 @@ export const createCardHandler =
         );
       }
 
-      const cardId = cardIdFromPath(new URL(request.url).pathname);
-      if (cardId === undefined || !CARD_ID_PATTERN.test(cardId)) return notAvailable();
+      const { cardId, resource } = parseCardPath(new URL(request.url).pathname);
+      if (cardId === undefined || resource === 'unknown' || !CARD_ID_PATTERN.test(cardId)) {
+        return notAvailable();
+      }
 
       const card = await fetchCard(cardId);
       if (card === null) return notAvailable();
+
+      if (resource === 'photo') {
+        // Solo si el dueño publicó la foto (hasPhoto). Si no, la misma respuesta genérica.
+        if (card.payload.hasPhoto !== true || !downloadPhoto) return notAvailable();
+        const bytes = await downloadPhoto(card.owner);
+        return bytes ? photoResponse(bytes) : notAvailable();
+      }
 
       return json(200, { card: card.payload, updatedAt: card.updatedAt });
     } catch {

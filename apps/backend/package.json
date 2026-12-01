@@ -7,7 +7,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "jest",
     "test:integration": "jest -c jest.integration.config.js --runInBand",
-    "db:start": "supabase start -x studio,mailpit,logflare,vector,imgproxy,supavisor,realtime,storage-api",
+    "db:start": "supabase start -x studio,mailpit,logflare,vector,imgproxy,supavisor,realtime",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:status": "supabase status"

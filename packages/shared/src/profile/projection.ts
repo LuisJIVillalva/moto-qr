@@ -29,6 +29,8 @@ export const publicProjectionSchema = z.object({
   notes: z.string().optional(),
   /** Contactos públicos en orden de prioridad; el principal va primero si es público. */
   contacts: z.array(emergencyContactSchema).max(MAX_CONTACTS),
+  /** Presente solo si hay foto y es pública. La imagen viaja aparte (Storage), no acá. */
+  hasPhoto: z.literal(true).optional(),
 });
 
 export type PublicProjection = z.output<typeof publicProjectionSchema>;
@@ -41,6 +43,7 @@ export type PublicProjection = z.output<typeof publicProjectionSchema>;
 export const toPublicProjection = (
   profile: EmergencyProfile,
   visibility: Visibility,
+  { hasPhoto = false }: { hasPhoto?: boolean } = {},
 ): PublicProjection => {
   const projection: PublicProjection = { contacts: [] };
 
@@ -61,6 +64,8 @@ export const toPublicProjection = (
   const [primary, ...secondary] = profile.contacts;
   if (visibility.primaryContact && primary !== undefined) projection.contacts.push({ ...primary });
   if (visibility.secondaryContacts) projection.contacts.push(...secondary.map((c) => ({ ...c })));
+
+  if (visibility.photo && hasPhoto) projection.hasPhoto = true;
 
   return projection;
 };

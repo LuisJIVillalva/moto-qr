@@ -37,10 +37,13 @@ Nuevo campo de visibilidad `photo` (privado por defecto) y marca `hasPhoto: true
 - si deja de ser pública o se quita, borra el objeto y publica sin `hasPhoto`.
 El estado `publishedPhotoHash` se guarda en la publicación local. Sin conexión, todo queda pendiente como ya ocurre con la ficha.
 
-### 4. Lectura: la web hace de proxy de la foto con un link firmado de 60 s
-`get_public_card` pasa a devolver también el `owner` (la función solo la puede ejecutar `service_role`, así que el id no sale del servidor). Si `payload.hasPhoto` es verdadero, la Edge Function crea un link firmado de **60 segundos** para `<owner>/photo.jpg` y lo devuelve como `photoUrl`. La ficha web **no** entrega ese link al navegador: sirve la imagen en su propia ruta `/e/<id>/foto`, que pide la ficha a la función (cuenta para el rate limiting), descarga la imagen con el link firmado y la devuelve con `no-store` y `noindex`.
-- Así no se expone la dirección del almacenamiento y la foto funciona igual en la red local (pruebas con el celular) y en producción.
-- Alternativa: mandar el link firmado al navegador → expone el host de Storage y caduca mientras la página está abierta. Rechazada.
+### 4. Lectura: la Edge Function sirve la foto; la web hace de proxy
+`get_public_card` pasa a devolver también el `owner` (la función solo la puede ejecutar `service_role`). La Edge Function suma la ruta `GET /card/<id>/photo`: si la ficha está activa y `payload.hasPhoto` es verdadero, descarga `<owner>/photo.jpg` del bucket privado con `service_role` y devuelve la imagen (`image/jpeg`, `no-store`, `noindex`). En cualquier otro caso responde el mismo 404 genérico que una ficha inexistente. Cuenta para el rate limiting como la ficha.
+
+La ficha web muestra `<img src="/e/<id>/foto">`; esa ruta de Next.js pide la imagen a la Edge Function y la reenvía con las mismas cabeceras.
+
+**Cambio respecto del plan inicial (encontrado en los tests de integración):** el plan era devolver un link firmado de 60 s. Ese link incluye la ruta del archivo, `<owner>/photo.jpg`, y la respuesta de la función es pública: expondría el id interno del dueño, que además es estable entre regeneraciones del QR (permitiría relacionar un link viejo con uno nuevo). Sirviendo la imagen desde la función no se expone nada del almacenamiento.
+- Alternativa: link firmado entregado al navegador o a la web → expone el id del dueño y el host de Storage. Rechazada.
 
 ### 5. Borrado total: primero la foto, después las filas
 `deleteAll` de la app borra `<uid>/photo.jpg` con la API de Storage (lo permiten las políticas del dueño) y después llama a `delete_my_cards`. Si falla el servidor, no se borra nada local (igual que hoy).
@@ -70,6 +73,3 @@ Nuevo módulo `packages/shared/src/theme/palette.ts` con la paleta "oscuro depor
 3. Desplegar la web y luego la app. Las fichas existentes no tienen `hasPhoto` y siguen funcionando igual.
 Rollback: la web y la función ignoran `hasPhoto` si se revierten; el bucket puede quedar vacío sin efectos.
 
-## Open Questions
-
-- Tiempo de vida exacto del link firmado (60 s propuesto) según cómo responda en redes lentas.

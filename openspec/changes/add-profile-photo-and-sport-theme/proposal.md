@@ -25,7 +25,7 @@ En un accidente, quien asiste necesita confirmar que la ficha que abrió es de l
 
 ### Impacto en privacidad
 
-La foto es un dato personal que permite identificar a la persona. Por eso: privada por defecto y elección explícita para publicarla; metadatos eliminados antes de guardarla; cifrada en el celular; en el servidor, en un bucket privado al que nadie accede directamente (la ficha web la muestra con un link firmado de corta duración); se borra al hacerla privada, al quitarla y con el borrado total. El consentimiento existente cubre la foto: se actualiza el texto del aviso y se pide de nuevo.
+La foto es un dato personal que permite identificar a la persona. Por eso: privada por defecto y elección explícita para publicarla; metadatos eliminados antes de guardarla; cifrada en el celular; en el servidor, en un bucket privado al que nadie accede directamente (la Edge Function la sirve solo si es pública, sin exponer su ubicación ni el id del dueño); se borra al hacerla privada, al quitarla y con el borrado total. El consentimiento existente cubre la foto: se actualiza el texto del aviso y se pide de nuevo.
 
 ## Capabilities
 
@@ -41,7 +41,7 @@ La foto es un dato personal que permite identificar a la persona. Por eso: priva
 ## Impact
 
 - `packages/shared`: campo de visibilidad `photo` (privado por defecto) y marca `hasPhoto` en la proyección pública.
-- `apps/backend`: habilitar Supabase Storage con un bucket privado y políticas por dueño; la función `card` devuelve un link firmado de la foto cuando es pública; el borrado total borra también la foto.
+- `apps/backend`: habilitar Supabase Storage con un bucket privado y políticas por dueño; la función `card` sirve la foto en `/card/<id>/photo` cuando es pública; el borrado total borra también la foto.
 - `apps/mobile`: selector de foto (`expo-image-picker`, `expo-image-manipulator`), subida y borrado, rediseño de todas las pantallas, fuente condensada (`expo-font` + Google Fonts).
-- `apps/web`: rediseño de la ficha con la misma identidad, foto con link firmado, tests E2E y de accesibilidad actualizados.
+- `apps/web`: rediseño de la ficha con la misma identidad, foto servida por la Edge Function, tests E2E y de accesibilidad actualizados.
 - Consentimiento: nueva versión del aviso (se vuelve a pedir).

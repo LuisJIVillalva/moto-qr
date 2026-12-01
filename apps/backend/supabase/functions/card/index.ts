@@ -14,9 +14,17 @@ Deno.serve(
     fetchCard: async (cardId) => {
       const { data, error } = await supabase
         .rpc('get_public_card', { p_card_id: cardId })
-        .maybeSingle<{ payload: Record<string, unknown>; updated_at: string }>();
+        .maybeSingle<{ payload: Record<string, unknown>; updated_at: string; owner: string }>();
       if (error) throw error;
-      return data ? { payload: data.payload, updatedAt: data.updated_at } : null;
+      return data ? { payload: data.payload, updatedAt: data.updated_at, owner: data.owner } : null;
+    },
+    downloadPhoto: async (owner) => {
+      const { data, error } = await supabase.storage
+        .from('card-photos')
+        .download(`${owner}/photo.jpg`);
+      // Sin foto subida: la ficha se muestra igual, sin foto.
+      if (error || !data) return null;
+      return new Uint8Array(await data.arrayBuffer());
     },
     hitRateLimit: async (key) => {
       const { data, error } = await supabase.rpc('hit_rate_limit', {
