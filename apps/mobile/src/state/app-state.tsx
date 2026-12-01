@@ -2,6 +2,7 @@ import type { EmergencyProfile, Visibility } from '@moto-qr/shared';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import type { StoredPhoto } from '@/features/photo/photo';
 import { CONSENT_VERSION, type AppStorage, type Consent } from '@/storage/app-storage';
 
 export interface AppState {
@@ -9,9 +10,12 @@ export interface AppState {
   consent: Consent | null;
   profile: EmergencyProfile | null;
   visibility: Visibility | null;
+  photo: StoredPhoto | null;
   acceptConsent: () => Promise<void>;
   saveProfile: (profile: EmergencyProfile) => Promise<void>;
   saveVisibility: (visibility: Visibility) => Promise<void>;
+  savePhoto: (photo: StoredPhoto) => Promise<void>;
+  removePhoto: () => Promise<void>;
   /** Borra todos los datos locales. */
   clearLocalData: () => Promise<void>;
   storage: AppStorage;
@@ -32,21 +36,24 @@ export function AppStateProvider({
   const [consent, setConsent] = useState<Consent | null>(null);
   const [profile, setProfile] = useState<EmergencyProfile | null>(null);
   const [visibility, setVisibility] = useState<Visibility | null>(null);
+  const [photo, setPhoto] = useState<StoredPhoto | null>(null);
 
   useEffect(() => {
     const effect = { cancelled: false };
     void (async () => {
       await storage.init();
-      const [storedConsent, storedProfile, storedVisibility] = await Promise.all([
+      const [storedConsent, storedProfile, storedVisibility, storedPhoto] = await Promise.all([
         storage.getConsent(),
         storage.getProfile(),
         storage.getVisibility(),
+        storage.getPhoto(),
       ]);
       if (effect.cancelled) return;
       // Un consentimiento de una versión anterior del aviso no vale: se pide de nuevo.
       setConsent(storedConsent?.version === CONSENT_VERSION ? storedConsent : null);
       setProfile(storedProfile);
       setVisibility(storedVisibility);
+      setPhoto(storedPhoto);
       setStatus('ready');
     })();
     return () => {
@@ -78,10 +85,25 @@ export function AppStateProvider({
     [storage, consent],
   );
 
+  const savePhoto = useCallback(
+    async (value: StoredPhoto) => {
+      if (consent === null) throw new Error('No se pueden guardar datos sin consentimiento');
+      await storage.savePhoto(value);
+      setPhoto(value);
+    },
+    [storage, consent],
+  );
+
+  const removePhoto = useCallback(async () => {
+    await storage.removePhoto();
+    setPhoto(null);
+  }, [storage]);
+
   const clearLocalData = useCallback(async () => {
     await storage.clearAll();
     setConsent(null);
     setProfile(null);
+    setPhoto(null);
     setVisibility(await storage.getVisibility());
   }, [storage]);
 
@@ -91,9 +113,12 @@ export function AppStateProvider({
       consent,
       profile,
       visibility,
+      photo,
       acceptConsent,
       saveProfile,
       saveVisibility,
+      savePhoto,
+      removePhoto,
       clearLocalData,
       storage,
     }),
@@ -102,9 +127,12 @@ export function AppStateProvider({
       consent,
       profile,
       visibility,
+      photo,
       acceptConsent,
       saveProfile,
       saveVisibility,
+      savePhoto,
+      removePhoto,
       clearLocalData,
       storage,
     ],

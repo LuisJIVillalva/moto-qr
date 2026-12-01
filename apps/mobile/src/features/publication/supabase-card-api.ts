@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 
+import { base64ToBytes } from '@/features/photo/photo';
 import type { AppStorage } from '@/storage/app-storage';
 
 import type { CardApi } from './publisher';
@@ -21,10 +22,22 @@ export const createSupabaseCardApi = (
     },
   });
 
-  const ensureSession = async (): Promise<void> => {
+  /** Asegura una sesión anónima y devuelve el id del usuario. */
+  const ensureSession = async (): Promise<string> => {
     const { data } = await client.auth.getSession();
-    if (data.session) return;
-    const { error } = await client.auth.signInAnonymously();
+    if (data.session) return data.session.user.id;
+    const { data: signedIn, error } = await client.auth.signInAnonymously();
+    if (error || !signedIn.user) throw error ?? new Error('Sin usuario anónimo');
+    return signedIn.user.id;
+  };
+
+  /** Ruta de la foto en el bucket privado: una sola por usuario (políticas por dueño). */
+  const photoPath = (userId: string) => `${userId}/photo.jpg`;
+  const photos = () => client.storage.from('card-photos');
+
+  const deletePhoto = async (): Promise<void> => {
+    const userId = await ensureSession();
+    const { error } = await photos().remove([photoPath(userId)]);
     if (error) throw error;
   };
 
@@ -39,10 +52,21 @@ export const createSupabaseCardApi = (
       call('publish_card', { p_card_id: cardId, p_payload: projection }),
     rotate: (newCardId, projection) =>
       call('rotate_card', { p_new_card_id: newCardId, p_payload: projection }),
+    uploadPhoto: async (base64Jpeg) => {
+      const userId = await ensureSession();
+      const { error } = await photos().upload(photoPath(userId), base64ToBytes(base64Jpeg), {
+        contentType: 'image/jpeg',
+        upsert: true,
+      });
+      if (error) throw error;
+    },
+    deletePhoto,
     deleteAll: async () => {
       const { data } = await client.auth.getSession();
       // Sin sesión nunca se publicó nada desde este dispositivo.
       if (!data.session) return;
+      // Primero la foto y después las fichas (design.md §5).
+      await deletePhoto();
       await call('delete_my_cards', {});
       await client.auth.signOut();
     },

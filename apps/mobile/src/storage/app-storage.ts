@@ -7,6 +7,8 @@ import {
 } from '@moto-qr/shared';
 import { z } from 'zod';
 
+import { storedPhotoSchema, type StoredPhoto } from '@/features/photo/photo';
+
 /**
  * Subconjunto de la API de expo-sqlite que usa la app. Permite testear el almacenamiento
  * con una base en memoria y cambiar de motor sin tocar el resto del código.
@@ -17,7 +19,8 @@ export interface KeyValueDatabase {
   getFirstAsync<T>(sql: string, params: (string | number)[]): Promise<T | null>;
 }
 
-export const CONSENT_VERSION = 1;
+/** v2: el aviso menciona la foto (cambio add-profile-photo-and-sport-theme). */
+export const CONSENT_VERSION = 2;
 
 const consentSchema = z.object({ version: z.number(), acceptedAt: z.string() });
 export type Consent = z.infer<typeof consentSchema>;
@@ -30,14 +33,17 @@ export const publicationSchema = z.object({
   publishedAt: z.string().nullable(),
   /** Proyección del último QR impreso/exportado, para avisar si quedó desactualizado. */
   printedQrText: z.string().nullable(),
+  /** Hash de la foto subida al servidor (null si no hay foto publicada). */
+  publishedPhotoHash: z.string().nullable().default(null),
 });
-export type Publication = z.infer<typeof publicationSchema>;
+export type Publication = z.output<typeof publicationSchema>;
 
 const KEYS = {
   consent: 'consent',
   profile: 'profile',
   visibility: 'visibility',
   publication: 'publication',
+  photo: 'photo',
 } as const;
 
 export const SCHEMA_SQL =
@@ -80,6 +86,13 @@ export const createAppStorage = (db: KeyValueDatabase) => {
     getVisibility: async (): Promise<Visibility> =>
       (await read(KEYS.visibility, visibilitySchema)) ?? DEFAULT_VISIBILITY,
     saveVisibility: (visibility: Visibility) => write(KEYS.visibility, visibility),
+
+    /** Foto del perfil (JPEG en base64), cifrada junto con la ficha. */
+    getPhoto: (): Promise<StoredPhoto | null> => read(KEYS.photo, storedPhotoSchema),
+    savePhoto: (photo: StoredPhoto) => write(KEYS.photo, photo),
+    removePhoto: async (): Promise<void> => {
+      await db.runAsync('DELETE FROM kv WHERE key = ?', [KEYS.photo]);
+    },
 
     getPublication: () => read(KEYS.publication, publicationSchema),
     savePublication: (publication: Publication) => write(KEYS.publication, publication),

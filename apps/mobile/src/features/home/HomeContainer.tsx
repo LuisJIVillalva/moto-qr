@@ -34,7 +34,7 @@ export function HomeContainer({
   onDeleted: () => void;
 }) {
   const { t } = useTranslation();
-  const { profile, visibility, storage, clearLocalData } = useAppState();
+  const { profile, visibility, photo, storage, clearLocalData } = useAppState();
   const currentVisibility = visibility ?? DEFAULT_VISIBILITY;
 
   const publisher = useMemo(
@@ -46,6 +46,7 @@ export function HomeContainer({
     storage,
     profile,
     visibility: currentVisibility,
+    photo,
     onReconnect,
   });
 
@@ -84,13 +85,15 @@ export function HomeContainer({
       <HomeScreen
         profile={profile}
         visibility={currentVisibility}
+        photo={photo}
         onEditProfile={onEditProfile}
         onEditVisibility={onEditVisibility}
         footer={
           profile !== null && (
             <Button
               label={t('danger.deleteAll')}
-              variant="secondary"
+              variant="danger"
+              icon="trash"
               onPress={() => void deleteAll()}
             />
           )

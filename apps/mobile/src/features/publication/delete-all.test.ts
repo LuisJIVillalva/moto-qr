@@ -1,3 +1,4 @@
+import { CONSENT_VERSION } from '@/storage/app-storage';
 import { emergencyProfileSchema } from '@moto-qr/shared';
 
 import { createTestStorage } from '@/test-utils';
@@ -6,13 +7,14 @@ import { deleteAllData } from './delete-all';
 
 const seed = async () => {
   const { db, storage } = createTestStorage();
-  await storage.saveConsent({ version: 1, acceptedAt: '2026-11-30T10:00:00Z' });
+  await storage.saveConsent({ version: CONSENT_VERSION, acceptedAt: '2026-11-30T10:00:00Z' });
   await storage.saveProfile(emergencyProfileSchema.parse({ displayName: 'Ana', bloodType: 'A-' }));
   await storage.savePublication({
     cardId: 'Abc123Abc123Abc123Abc1',
     publishedProjection: '{}',
     publishedAt: '2026-11-30T10:00:00Z',
     printedQrText: null,
+    publishedPhotoHash: null,
   });
   await storage.sessionStorage.setItem('sb-session', '{"token":"x"}');
   return { db, storage };

@@ -1,3 +1,4 @@
+import { CONSENT_VERSION } from '@/storage/app-storage';
 import type * as ReactNative from 'react-native';
 import { emergencyProfileSchema, type EmergencyProfile } from '@moto-qr/shared';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -37,7 +38,7 @@ const profile = emergencyProfileSchema.parse({
 
 const setup = async ({ online = true }: { online?: boolean } = {}) => {
   const { db, storage } = createTestStorage();
-  await storage.saveConsent({ version: 1, acceptedAt: '2026-11-30T10:00:00Z' });
+  await storage.saveConsent({ version: CONSENT_VERSION, acceptedAt: '2026-11-30T10:00:00Z' });
   await storage.saveProfile(profile);
 
   let isOnline = online;
@@ -47,6 +48,8 @@ const setup = async ({ online = true }: { online?: boolean } = {}) => {
       isOnline ? Promise.resolve() : Promise.reject(new Error('offline')),
     ),
     rotate: jest.fn<Promise<void>, Parameters<CardApi['rotate']>>(() => Promise.resolve()),
+    uploadPhoto: jest.fn<Promise<void>, [string]>(() => Promise.resolve()),
+    deletePhoto: jest.fn<Promise<void>, []>(() => Promise.resolve()),
     deleteAll: jest.fn<Promise<void>, []>(() => Promise.resolve()),
   };
   const onDeleted = jest.fn();

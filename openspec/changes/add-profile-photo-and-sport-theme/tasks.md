@@ -19,13 +19,13 @@
 
 ## 4. App: foto del perfil
 
-- [ ] 4.1 Selector de foto (galería y cámara) con `expo-image-picker` y procesamiento con `expo-image-manipulator` (512×512, JPEG, sin EXIF), guardado en la base cifrada; verificar con tests del módulo de procesamiento y del almacenamiento, y en el celular que la imagen guardada no tiene metadatos GPS
-- [ ] 4.2 Mostrar la foto en la ficha y en el inicio, con "Cambiar foto" y "Quitar foto" (con confirmación) y manejo de permisos denegados; verificar con tests de RNTL
-- [ ] 4.3 Interruptor de visibilidad "Foto" (privado por defecto); verificar con test que una foto nueva queda privada
-- [ ] 4.4 Publicador: subir la foto antes de publicar si es pública y cambió (hash), borrarla si deja de ser pública o se quita, y reintentar sin conexión; verificar con tests del publicador con una API falsa
-- [ ] 4.5 Borrado total: borrar la foto del servidor antes de `delete_my_cards` y del celular; verificar con tests
-- [ ] 4.6 Consentimiento versión 2 que menciona la foto; verificar con test que un usuario con la versión 1 vuelve a ver el aviso
-- [ ] 4.7 Verificar que el sticker y el fondo de pantalla exportados no incluyen la foto aunque sea pública (test de los componentes de exportación)
+- [x] 4.1 Selector de foto (galería y cámara) con `expo-image-picker` y procesamiento con `expo-image-manipulator` (512×512, JPEG, sin EXIF), guardado en la base cifrada; verificar con tests del módulo de procesamiento y del almacenamiento, y en el celular que la imagen guardada no tiene metadatos GPS
+- [x] 4.2 Mostrar la foto en la ficha y en el inicio, con "Cambiar foto" y "Quitar foto" (con confirmación) y manejo de permisos denegados; verificar con tests de RNTL
+- [x] 4.3 Interruptor de visibilidad "Foto" (privado por defecto); verificar con test que una foto nueva queda privada
+- [x] 4.4 Publicador: subir la foto antes de publicar si es pública y cambió (hash), borrarla si deja de ser pública o se quita, y reintentar sin conexión; verificar con tests del publicador con una API falsa
+- [x] 4.5 Borrado total: borrar la foto del servidor antes de `delete_my_cards` y del celular; verificar con tests
+- [x] 4.6 Consentimiento versión 2 que menciona la foto; verificar con test que un usuario con la versión 1 vuelve a ver el aviso
+- [x] 4.7 Verificar que el sticker y el fondo de pantalla exportados no incluyen la foto aunque sea pública (test de los componentes de exportación)
 
 ## 5. Web: foto en la ficha pública
 

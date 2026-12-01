@@ -6,6 +6,7 @@ import {
 } from '@moto-qr/shared';
 import { Controller, useFieldArray, useForm, type Control, type FieldPath } from 'react-hook-form';
 import type { TFunction } from 'i18next';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
@@ -118,9 +119,12 @@ function Chips<T extends string>({
 export function ProfileForm({
   initialProfile,
   onSubmit,
+  header,
 }: {
   initialProfile: EmergencyProfile | null;
   onSubmit: (profile: EmergencyProfile) => Promise<void> | void;
+  /** Contenido arriba del formulario (la foto del perfil). */
+  header?: ReactNode;
 }) {
   const { t } = useTranslation();
   const { control, handleSubmit } = useForm<ProfileFormValues, unknown, EmergencyProfile>({
@@ -132,6 +136,7 @@ export function ProfileForm({
 
   return (
     <Screen>
+      {header}
       <TextField control={control} name="displayName" label={t('profile.displayName')} />
 
       <Controller
@@ -248,7 +253,11 @@ export function ProfileForm({
         <Text style={ui.muted}>{t('profile.contactsLimit', { max: MAX_CONTACTS })}</Text>
       )}
 
-      <Button label={t('common.save')} onPress={() => void handleSubmit(onSubmit)()} />
+      <Button
+        label={t('common.save')}
+        icon="checkmark-circle"
+        onPress={() => void handleSubmit(onSubmit)()}
+      />
     </Screen>
   );
 }
