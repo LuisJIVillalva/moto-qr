@@ -1,7 +1,9 @@
-# Tarea 7.1: consentimiento → cargar ficha → generar QR → abrir link → ficha web correcta.
+# Consentimiento → cargar ficha con foto → generar QR → hacer pública la foto → abrir link.
 # Requiere: backend local (db:start), ficha web en :3000 y el celular con `adb reverse`
 # de los puertos 8081, 54321 y 3000 (ver README). El navegador del celular tiene que
 # estar configurado (la pantalla de bienvenida de Chrome corta el último paso).
+# La foto más reciente de la galería es la que se elige: antes de correrlo, subir una
+# imagen de prueba (ver README).
 appId: app.motoqr.mobile
 ---
 - launchApp:
@@ -20,6 +22,27 @@ appId: app.motoqr.mobile
     visible: '(?iu)Cargar mi ficha'
     timeout: 20000
 - tapOn: '(?iu)Cargar mi ficha'
+
+# Foto: galería del sistema (selector de Android) → recorte → avatar con la foto
+- tapOn: '(?iu)Agregar foto'
+- tapOn: 'Galería'
+- extendedWaitUntil:
+    visible:
+      id: 'com.google.android.providers.media.module:id/icon_thumbnail'
+    timeout: 15000
+- tapOn:
+    id: 'com.google.android.providers.media.module:id/icon_thumbnail'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'app.motoqr.mobile:id/crop_image_menu_crop'
+    timeout: 15000
+- tapOn:
+    id: 'app.motoqr.mobile:id/crop_image_menu_crop'
+- extendedWaitUntil:
+    visible:
+      id: 'avatar-photo'
+    timeout: 15000
 - scrollUntilVisible:
     element:
       id: 'displayName'
@@ -27,7 +50,15 @@ appId: app.motoqr.mobile
 - tapOn:
     id: 'displayName'
 - inputText: 'Juan Perez'
-- tapOn: 'O+'
+# Cerrar el teclado antes de elegir el grupo: si queda abierto, tapa los botones y el
+# toque escribe en el campo del nombre.
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element: 'O\+'
+    centerElement: true
+- tapOn: 'O\+'
 - scrollUntilVisible:
     element:
       id: 'allergiesText'
@@ -40,6 +71,7 @@ appId: app.motoqr.mobile
 # sobre ella. No se usa hideKeyboard: en Android equivale a "Atrás".
 - scrollUntilVisible:
     element: '(?iu)Agregar contacto'
+    centerElement: true
 - tapOn: '(?iu)Agregar contacto'
 - retry:
     maxRetries: 2
@@ -47,6 +79,7 @@ appId: app.motoqr.mobile
       - scrollUntilVisible:
           element:
             id: 'contacts.0.name'
+          centerElement: true
       - tapOn:
           id: 'contacts.0.name'
       - eraseText
@@ -58,13 +91,20 @@ appId: app.motoqr.mobile
       - scrollUntilVisible:
           element:
             id: 'contacts.0.phone'
+          centerElement: true
       - tapOn:
           id: 'contacts.0.phone'
       - eraseText
       - inputText: '+5491155550000'
       - assertVisible: '\+5491155550000'
+# Cerrar el teclado con su acción "Listo" (Enter): si no, tapa el botón Guardar y el
+# toque cae sobre el teclado. Es la causa de las fallas intermitentes de este flujo.
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 3000
 - scrollUntilVisible:
     element: '(?iu)Guardar'
+    centerElement: true
 - tapOn: '(?iu)Guardar'
 
 # QR generado y ficha publicada
@@ -76,6 +116,28 @@ appId: app.motoqr.mobile
     timeout: 30000
 - takeScreenshot: qr-generado
 
+# Hacer pública la foto (es privada por defecto) y esperar a que se publique
+- scrollUntilVisible:
+    element: '(?iu)Qué datos son públicos'
+    centerElement: true
+- tapOn: '(?iu)Qué datos son públicos'
+- scrollUntilVisible:
+    element:
+      id: 'visibility.photo'
+    centerElement: true
+- assertVisible:
+    id: 'visibility.photo'
+    checked: false
+- tapOn:
+    id: 'visibility.photo'
+- assertVisible:
+    id: 'visibility.photo'
+    checked: true
+- tapOn: 'Navegar hacia arriba'
+- scrollUntilVisible:
+    element: 'Ficha publicada y al día.'
+    timeout: 30000
+
 # Abrir el link de la ficha web
 - scrollUntilVisible:
     element: '(?iu)Ver mi ficha web'
@@ -85,6 +147,6 @@ appId: app.motoqr.mobile
 # direcciones): se verifica que se abrió el link de la ficha y se guarda una captura.
 # El contenido de la ficha lo cubren los E2E de Playwright (apps/web/tests/e2e).
 - extendedWaitUntil:
-    visible: 'localhost:3000/e/[0-9A-Za-z]{22}.*'
+    visible: '.*:3000/e/[0-9A-Za-z]{22}.*'
     timeout: 20000
 - takeScreenshot: ficha-web

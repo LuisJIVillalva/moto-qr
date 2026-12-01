@@ -151,11 +151,17 @@ La base cifrada usa SQLCipher, que **no está en Expo Go**: hay que usar un _dev
    pnpm --filter @moto-qr/mobile test
    ```
 
-5. Flujo E2E con [Maestro](https://maestro.mobile.dev) en el celular (necesita el backend y la ficha web corriendo):
+5. Flujo E2E con [Maestro](https://maestro.mobile.dev) en el celular (necesita el backend y la ficha web corriendo). El flujo elige la foto **más reciente** de la galería, así que antes hay que subir una imagen de prueba:
+
+   ```bash
+   adb push foto-de-prueba.jpg /sdcard/Pictures/ && adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/foto-de-prueba.jpg
+   ```
 
    ```bash
    maestro test apps/mobile/e2e/emergency-flow.yaml
    ```
+
+   Maestro cambia el teclado del celular; para volver al de Samsung: `adb shell ime set com.samsung.android.honeyboard/.service.HoneyBoardService`.
 
 `android/` no se versiona: Expo lo genera desde `app.json`. La app iOS está fuera de alcance por ahora.
 
