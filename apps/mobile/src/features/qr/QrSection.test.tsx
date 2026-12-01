@@ -17,9 +17,10 @@ jest.mock('react-native-qrcode-svg', () => {
 });
 
 const content = {
-  text: 'EMERGENCIA MEDICA - MotoQR\nSangre: O+\nFicha completa: https://mqr.ar/e/X',
   url: 'https://mqr.ar/e/X',
+  summaryLines: ['Sangre: O+', 'Alergias: Penicilina'],
   truncated: false,
+  printSignature: 'https://mqr.ar/e/X\nSangre: O+\nAlergias: Penicilina',
 };
 
 const props = (overrides: Partial<Parameters<typeof QrSection>[0]> = {}) => ({
@@ -43,11 +44,19 @@ afterEach(() => {
 });
 
 describe('QrSection', () => {
-  it('muestra un QR con el texto de la ficha y corrección de errores nivel Q', async () => {
+  it('muestra un QR con solo el link y corrección de errores nivel Q', async () => {
     await render(<QrSection {...props()} />);
-    expect(screen.getByTestId('qr-value')).toHaveTextContent(content.text);
+    // El valor del QR es exactamente la URL: lo abre la cámara de cualquier celular.
+    expect(screen.getByTestId('qr-value').props.children).toBe('https://mqr.ar/e/X');
     expect(screen.getByTestId('qr-value')).toHaveProp('accessibilityHint', 'Q');
     expect(screen.getByText('Ficha publicada y al día.')).toBeVisible();
+  });
+
+  it('muestra debajo los datos vitales que se imprimen junto al QR', async () => {
+    await render(<QrSection {...props()} />);
+    expect(screen.getByText('Se imprime junto al QR (se lee sin internet):')).toBeVisible();
+    expect(screen.getByText('Sangre: O+')).toBeVisible();
+    expect(screen.getByText('Alergias: Penicilina')).toBeVisible();
   });
 
   it('avisa que conviene reimprimir cuando el sticker quedó desactualizado', async () => {

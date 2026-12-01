@@ -78,8 +78,19 @@ export function QrSection({
         accessibilityLabel={t('qr.accessibilityLabel')}
         style={{ alignSelf: 'center', backgroundColor: '#ffffff', padding: 16, borderRadius: 8 }}
       >
-        <QRCode value={content.text} ecl={QR_ERROR_CORRECTION} size={240} quietZone={8} />
+        <QRCode value={content.url} ecl={QR_ERROR_CORRECTION} size={240} quietZone={8} />
       </View>
+
+      {content.summaryLines.length > 0 && (
+        <View testID="vital-summary" style={{ gap: 2 }}>
+          <Text style={ui.label}>{t('qr.printedSummary')}</Text>
+          {content.summaryLines.map((line) => (
+            <Text key={line} style={ui.body}>
+              {line}
+            </Text>
+          ))}
+        </View>
+      )}
 
       <Text testID="publish-status" style={ui.muted}>
         {t(`qr.status.${status}`)}

@@ -9,7 +9,7 @@ import { deleteAllData } from '@/features/publication/delete-all';
 import { createPublisher, type CardApi } from '@/features/publication/publisher';
 import { usePublication, type OnReconnect } from '@/features/publication/use-publication';
 import { PrintableQr, shareViewAsPng, WallpaperQr, type ViewRef } from '@/features/qr/export';
-import { buildQrContent, needsReprint } from '@/features/qr/qr-model';
+import { buildQrContent, needsReprint, STICKER_TITLE } from '@/features/qr/qr-model';
 import { confirm, QrSection } from '@/features/qr/QrSection';
 import { useAppState } from '@/state/app-state';
 import { Button } from '@/ui/Button';
@@ -57,13 +57,10 @@ export function HomeContainer({
       ? buildQrContent(profile, currentVisibility, publication, config.cardBaseUrl)
       : null;
 
-  const exportImage = async (
-    ref: React.RefObject<ViewRef | null>,
-    size: { width: number; height: number },
-  ) => {
+  const exportImage = async (ref: React.RefObject<ViewRef | null>) => {
     if (!content || !ref.current) return;
-    await shareViewAsPng(ref.current, t('qr.exportPrint'), size);
-    await markPrinted(content.text);
+    await shareViewAsPng(ref.current, t('qr.exportPrint'));
+    await markPrinted(content.printSignature);
   };
 
   const deleteAll = async () => {
@@ -106,10 +103,10 @@ export function HomeContainer({
           <QrSection
             content={content}
             status={status}
-            reprintNeeded={needsReprint(publication, content.text)}
+            reprintNeeded={needsReprint(publication, content.printSignature)}
             onRegenerate={rotate}
-            onExportPrint={() => exportImage(printRef, { width: 1200, height: 1400 })}
-            onExportWallpaper={() => exportImage(wallpaperRef, { width: 1080, height: 1920 })}
+            onExportPrint={() => exportImage(printRef)}
+            onExportWallpaper={() => exportImage(wallpaperRef)}
           />
         )}
       </HomeScreen>
@@ -117,8 +114,18 @@ export function HomeContainer({
       {/* Vistas fuera de pantalla que se capturan como imagen al exportar. */}
       {content && (
         <View pointerEvents="none" style={{ position: 'absolute', left: -10_000, top: 0 }}>
-          <PrintableQr ref={printRef} text={content.text} title="EMERGENCIA MÉDICA – escanear" />
-          <WallpaperQr ref={wallpaperRef} text={content.text} title={t('qr.wallpaperTitle')} />
+          <PrintableQr
+            ref={printRef}
+            url={content.url}
+            lines={content.summaryLines}
+            title={STICKER_TITLE}
+          />
+          <WallpaperQr
+            ref={wallpaperRef}
+            url={content.url}
+            lines={content.summaryLines}
+            title={STICKER_TITLE}
+          />
         </View>
       )}
     </>

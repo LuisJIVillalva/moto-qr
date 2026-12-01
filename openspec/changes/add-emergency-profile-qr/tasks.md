@@ -53,6 +53,13 @@
 - [x] 7.1 Flujo E2E con Maestro: consentimiento → cargar ficha → generar QR → abrir link → ficha web correcta
 - [ ] 7.2 Prueba de campo: escanear el sticker impreso con cámaras nativas de Android e iOS en modo avión y confirmar que se leen los datos vitales
 
+## 8. Ajuste por la prueba de campo: QR solo con el link
+
+- [x] 8.1 Reemplazar `encodeQrText` por `buildVitalSummary(projection)` en `shared` (líneas de texto para imprimir, sin URL, con recorte por prioridad); verificar con tests de tabla (límite, acentos, recorte, privados excluidos)
+- [x] 8.2 La app muestra un QR con solo la URL y, debajo, el resumen vital que se imprime; verificar con tests de RNTL que el valor del QR es exactamente la URL
+- [x] 8.3 El sticker para imprimir y el fondo de pantalla incluyen el QR y el resumen vital como texto; el aviso de reimpresión considera texto y link; verificar exportando en el celular y decodificando el QR (solo URL)
+- [ ] 8.4 Escanear el sticker nuevo impreso con la cámara nativa de un celular **sin** la app instalada y verificar que abre la ficha
+
 ## Workflow follow-up
 
 - Archivar el cambio con `openspec archive add-emergency-profile-qr` cuando la revisión esté aprobada.

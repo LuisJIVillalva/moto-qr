@@ -40,21 +40,22 @@ La ficha completa vive solo en el dispositivo (SQLite vía `expo-sqlite` con la 
 SSR sin JavaScript necesario para leer los datos vitales (rápido en 3G), cabeceras `X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store`. Dominio corto propio (ej. `mqr.ar/e/<id>`) para que el QR sea más chico.
 - Alternativa: Expo Router web → bundle más pesado, peor para el objetivo de < 2 s.
 
-### 5. Formato del QR: texto plano + URL al final
-Texto UTF-8 con etiquetas fijas, por ejemplo:
+### 5. Formato del QR: solo el link; datos vitales impresos como texto
+El QR contiene **únicamente la URL** de la ficha (`https://mqr.ar/e/<id>`). Los datos vitales públicos se imprimen como **texto** en el sticker y en el fondo de pantalla, junto al QR, por ejemplo:
 
 ```
-EMERGENCIA MEDICA - MotoQR
-Nombre: Juan P.
+EMERGENCIA MÉDICA – escanear
 Sangre: O+
 Alergias: Penicilina
 Condiciones: Diabetes tipo 1
 Contacto: Maria (esposa) +5491155550000
-Ficha completa: https://mqr.ar/e/<id>
+Nombre: Juan P.
 ```
 
-Las cámaras nativas muestran el texto y detectan el link. Límite de 350 bytes y corrección de errores nivel **Q** (~25% recuperable): equilibrio entre robustez y densidad legible en un sticker de ~5 cm. El recorte por prioridad cuando se excede el límite vive en `encodeQrText` y se testea con tablas de casos.
-- Alternativas: solo URL (no sirve sin señal); JSON o binario compacto (ilegible sin nuestra app); nivel H (QR demasiado denso con 350 bytes).
+**Por qué (prueba de campo, 2026-12-01):** la primera versión metía ese texto dentro del QR. En un celular sin la app, la cámara detectaba el QR pero mostraba "no hay ninguna app que pueda usar el QR": muchas cámaras nativas solo abren QR que son una URL. Un QR de solo link lo abre cualquier cámara. Además, sin conexión el texto impreso se lee a simple vista, sin depender de ningún celular. La exposición de datos no cambia: el texto del QR ya era legible por cualquiera.
+
+Corrección de errores nivel **Q** (~25% recuperable). Como el QR solo lleva la URL, queda mucho menos denso y se escanea mejor de lejos o rayado. El resumen impreso se arma en `shared` (`buildVitalSummary`) con recorte por prioridad (sangre, alergias y contacto primero) y un límite de bytes, testeado con tablas de casos.
+- Alternativas: texto + URL dentro del QR (versión anterior: falla en cámaras nativas que solo abren URLs); datos dentro de la URL (algunas cámaras cortan la vista previa del link); dos QR, uno de texto y otro de link (el de texto falla igual).
 
 ### 6. Identificador del link
 22 caracteres base62 generados con un CSPRNG (~131 bits). Regenerar crea un id nuevo y marca el anterior con `revoked_at`; la Edge Function trata revocado igual que inexistente.
@@ -64,7 +65,7 @@ TypeScript strict, ESLint + Prettier, Jest (shared y mobile) con React Native Te
 
 ## Risks / Trade-offs
 
-- [El sticker impreso queda desactualizado en su parte offline] → aviso al cambiar datos vitales y fecha de impresión visible en la app.
+- [El sticker impreso queda desactualizado (texto impreso o link regenerado)] → aviso al cambiar datos vitales y fecha de impresión visible en la app.
 - [Pérdida del celular = pérdida de control de la ficha publicada] → el link sigue mostrando datos útiles; documentar el riesgo y planear cuentas en un cambio futuro.
 - [Cualquiera que fotografíe el QR ve los datos públicos] → minimización por defecto y regeneración del link; el texto offline no puede revocarse, se advierte en el consentimiento.
 - [Rate limiting en Edge Functions es básico] → límite por IP en la función y monitoreo; mover a un WAF si hay abuso.
