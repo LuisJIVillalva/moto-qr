@@ -19,6 +19,7 @@ corepack enable
 apps/
   mobile/          App Expo (React Native) para el motociclista
   web/             Ficha pública que se abre al escanear el QR (Next.js)
+  backend/         Supabase: migraciones, Edge Function de lectura pública, tests de integración
 packages/
   shared/          Dominio compartido: esquemas, proyección pública, codificación del QR
 openspec/          Specs y cambios (desarrollo guiado por especificaciones)
@@ -44,7 +45,49 @@ pnpm install
 | `pnpm test`                                   | Tests de todos los paquetes                   |
 | `pnpm --filter @moto-qr/shared test:coverage` | Tests de `shared` con mínimo de 80% cobertura |
 
-CI (`.github/workflows/ci.yml`) corre formato, lint, typecheck, tests y la validación de OpenSpec en cada PR.
+CI (`.github/workflows/ci.yml`) corre formato, lint, typecheck, tests, los tests de integración del backend y la validación de OpenSpec en cada PR.
+
+## Backend local (Supabase)
+
+El backend corre en local con la CLI de Supabase (instalada como dependencia del proyecto, no hace falta instalarla aparte). Requiere **Docker** funcionando.
+
+1. Levantar el stack (la primera vez descarga las imágenes de Docker y tarda unos minutos):
+
+   ```bash
+   pnpm --filter @moto-qr/backend db:start
+   ```
+
+   Al arrancar aplica las migraciones de `apps/backend/supabase/migrations/` y sirve las Edge Functions.
+
+2. Ver URLs y claves locales (son de desarrollo, no secretas):
+
+   ```bash
+   pnpm --filter @moto-qr/backend db:status
+   ```
+
+3. Correr los tests de integración (RLS, lectura pública, rate limiting, publicar/regenerar/borrar):
+
+   ```bash
+   pnpm --filter @moto-qr/backend test:integration
+   ```
+
+4. Volver a aplicar las migraciones desde cero (borra los datos locales):
+
+   ```bash
+   pnpm --filter @moto-qr/backend db:reset
+   ```
+
+5. Apagar el stack:
+
+   ```bash
+   pnpm --filter @moto-qr/backend db:stop
+   ```
+
+Piezas principales:
+
+- `public_cards`: guarda **solo** la proyección pública de cada ficha. Row Level Security: cada usuario (anónimo) ve y escribe solo su fila.
+- Funciones para la app: `publish_card(card_id, payload)`, `rotate_card(new_card_id, payload)` y `delete_my_cards()`.
+- Lectura pública: `GET <FUNCTIONS_URL>/card/<id>`, sin login, con `noindex` y `no-store`. Un id inexistente, revocado o inválido devuelven la misma respuesta 404. Máximo 30 pedidos por minuto por IP (se guarda el hash de la IP, no la IP).
 
 ## Convenciones
 

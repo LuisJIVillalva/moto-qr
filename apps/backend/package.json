@@ -1,0 +1,26 @@
+{
+  "name": "@moto-qr/backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "jest",
+    "test:integration": "jest -c jest.integration.config.js --runInBand",
+    "db:start": "supabase start -x studio,mailpit,logflare,vector,imgproxy,supavisor,realtime,storage-api",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:status": "supabase status"
+  },
+  "devDependencies": {
+    "@moto-qr/shared": "workspace:*",
+    "@supabase/supabase-js": "2.120.0",
+    "@swc/core": "1.16.22",
+    "@swc/jest": "0.2.39",
+    "@types/jest": "30.0.0",
+    "@types/node": "22.20.7",
+    "jest": "30.5.2",
+    "supabase": "3.4.0",
+    "typescript": "5.9.3"
+  }
+}

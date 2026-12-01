@@ -18,11 +18,11 @@
 
 ## 3. Backend (Supabase)
 
-- [ ] 3.1 Crear migración de la tabla `public_cards` con RLS (dueño escribe su fila, sin listado público); verificar con tests de políticas que otro usuario no puede leer ni escribir
-- [ ] 3.2 Implementar la Edge Function `GET /card/:id` con respuesta genérica para inexistente o revocado; verificar con tests que ambos casos devuelven la misma respuesta
-- [ ] 3.3 Agregar rate limiting por IP a la función; verificar con un test que la solicitud excedente es rechazada
-- [ ] 3.4 Implementar upsert de la proyección, revocación y borrado total del dueño; verificar con tests que tras revocar o borrar la lectura pública no devuelve datos
-- [ ] 3.5 Documentar el entorno local de Supabase en `README.md`; verificar levantándolo desde cero con los pasos escritos
+- [x] 3.1 Crear migración de la tabla `public_cards` con RLS (dueño escribe su fila, sin listado público); verificar con tests de políticas que otro usuario no puede leer ni escribir
+- [x] 3.2 Implementar la Edge Function `GET /card/:id` con respuesta genérica para inexistente o revocado; verificar con tests que ambos casos devuelven la misma respuesta
+- [x] 3.3 Agregar rate limiting por IP a la función; verificar con un test que la solicitud excedente es rechazada
+- [x] 3.4 Implementar upsert de la proyección, revocación y borrado total del dueño; verificar con tests que tras revocar o borrar la lectura pública no devuelve datos
+- [x] 3.5 Documentar el entorno local de Supabase en `README.md`; verificar levantándolo desde cero con los pasos escritos
 
 ## 4. Ficha web pública (`apps/web`)
 
