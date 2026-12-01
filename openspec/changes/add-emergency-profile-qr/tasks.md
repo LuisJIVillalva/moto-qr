@@ -26,10 +26,10 @@
 
 ## 4. Ficha web pública (`apps/web`)
 
-- [ ] 4.1 Crear la ruta `/e/[id]` con SSR que consume la Edge Function; verificar con Playwright que muestra la ficha de un id válido
-- [ ] 4.2 Maquetar en alto contraste con datos vitales primero, botón "Llamar" por contacto, fecha de actualización y descargo; verificar con Playwright el orden de la información y el enlace `tel:`
-- [ ] 4.3 Agregar cabeceras `noindex, nofollow` y `no-store` y la página genérica de "ficha no disponible"; verificar con Playwright las cabeceras y la misma página para inexistente y revocado
-- [ ] 4.4 Verificar accesibilidad (axe, WCAG AA) y carga de datos vitales en < 2 s con red 3G simulada en Playwright
+- [x] 4.1 Crear la ruta `/e/[id]` con SSR que consume la Edge Function; verificar con Playwright que muestra la ficha de un id válido
+- [x] 4.2 Maquetar en alto contraste con datos vitales primero, botón "Llamar" por contacto, fecha de actualización y descargo; verificar con Playwright el orden de la información y el enlace `tel:`
+- [x] 4.3 Agregar cabeceras `noindex, nofollow` y `no-store` y la página genérica de "ficha no disponible"; verificar con Playwright las cabeceras y la misma página para inexistente y revocado
+- [x] 4.4 Verificar accesibilidad (axe, WCAG AA) y carga de datos vitales en < 2 s con red 3G simulada en Playwright
 
 ## 5. App móvil: consentimiento y ficha (`apps/mobile`)
 

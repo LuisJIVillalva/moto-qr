@@ -1,4 +1,4 @@
-import { toPublicProjection } from './projection';
+import { publicProjectionSchema, toPublicProjection } from './projection';
 import { emergencyProfileSchema } from './schema';
 import {
   DEFAULT_VISIBILITY,
@@ -98,5 +98,30 @@ describe('toPublicProjection', () => {
     if (firstContact) firstContact.name = 'Cambiado';
     expect(profile.allergies).toEqual(['Penicilina']);
     expect(profile.contacts[0]?.name).toBe('María');
+  });
+
+  it('la proyección generada cumple el esquema público', () => {
+    const projection = toPublicProjection(profile, allPublic);
+    expect(publicProjectionSchema.parse(projection)).toEqual(projection);
+  });
+});
+
+describe('publicProjectionSchema', () => {
+  it('descarta claves desconocidas recibidas del servidor', () => {
+    const parsed = publicProjectionSchema.parse({
+      bloodType: 'O+',
+      contacts: [],
+      extra: '<script>',
+    });
+    expect(parsed).toEqual({ bloodType: 'O+', contacts: [] });
+  });
+
+  it.each([
+    ['grupo sanguíneo inexistente', { bloodType: 'Z+', contacts: [] }],
+    ['alergias que no son lista', { allergies: 'Penicilina', contacts: [] }],
+    ['sin lista de contactos', { bloodType: 'O+' }],
+    ['contacto con teléfono inválido', { contacts: [{ name: 'Ana', phone: '123' }] }],
+  ])('rechaza %s', (_caso, value) => {
+    expect(publicProjectionSchema.safeParse(value).success).toBe(false);
   });
 });

@@ -10,6 +10,7 @@ const supabase = createClient(url, serviceKey, { auth: { persistSession: false }
 
 Deno.serve(
   createCardHandler({
+    trustedProxySecret: Deno.env.get('CARD_PROXY_SECRET'),
     fetchCard: async (cardId) => {
       const { data, error } = await supabase
         .rpc('get_public_card', { p_card_id: cardId })
