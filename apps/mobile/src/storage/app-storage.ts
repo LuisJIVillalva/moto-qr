@@ -84,6 +84,28 @@ export const createAppStorage = (db: KeyValueDatabase) => {
     getPublication: () => read(KEYS.publication, publicationSchema),
     savePublication: (publication: Publication) => write(KEYS.publication, publication),
 
+    /**
+     * Almacenamiento clave-valor para la sesión de Supabase (adaptador `auth.storage`).
+     * Vive en la base cifrada; `clearAll` también lo borra.
+     */
+    sessionStorage: {
+      getItem: async (key: string): Promise<string | null> =>
+        (
+          await db.getFirstAsync<{ value: string }>('SELECT value FROM kv WHERE key = ?', [
+            `auth:${key}`,
+          ])
+        )?.value ?? null,
+      setItem: async (key: string, value: string): Promise<void> => {
+        await db.runAsync('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', [
+          `auth:${key}`,
+          value,
+        ]);
+      },
+      removeItem: async (key: string): Promise<void> => {
+        await db.runAsync('DELETE FROM kv WHERE key = ?', [`auth:${key}`]);
+      },
+    },
+
     /** Borra todos los datos locales (consentimiento incluido). */
     clearAll: () => db.execAsync('DELETE FROM kv;'),
   };

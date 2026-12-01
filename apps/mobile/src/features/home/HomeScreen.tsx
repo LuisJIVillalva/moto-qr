@@ -1,4 +1,5 @@
 import { publicFields, type EmergencyProfile, type Visibility } from '@moto-qr/shared';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
@@ -11,13 +12,16 @@ export function HomeScreen({
   onEditProfile,
   onEditVisibility,
   children,
+  footer,
 }: {
   profile: EmergencyProfile | null;
   visibility: Visibility;
   onEditProfile: () => void;
   onEditVisibility: () => void;
-  /** Sección del QR (grupo 6). */
-  children?: React.ReactNode;
+  /** Sección del QR. */
+  children?: ReactNode;
+  /** Acciones al final (borrado total). */
+  footer?: ReactNode;
 }) {
   const { t } = useTranslation();
 
@@ -47,6 +51,7 @@ export function HomeScreen({
       {children}
       <Button label={t('home.edit')} variant="secondary" onPress={onEditProfile} />
       <Button label={t('home.visibility')} variant="secondary" onPress={onEditVisibility} />
+      {footer}
     </ScrollView>
   );
 }

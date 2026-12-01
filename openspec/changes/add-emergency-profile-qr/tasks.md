@@ -41,12 +41,12 @@
 
 ## 6. App móvil: QR y publicación
 
-- [ ] 6.1 Publicar la proyección pública al servidor con auth anónima, con reintento al recuperar conexión; verificar con test que un guardado offline se publica luego
+- [x] 6.1 Publicar la proyección pública al servidor con auth anónima, con reintento al recuperar conexión; verificar con test que un guardado offline se publica luego
 - [ ] 6.2 Mostrar el QR (nivel Q) generado con `encodeQrText`; verificar con test que el contenido coincide con la proyección y con un lector real en un dispositivo
-- [ ] 6.3 Implementar "Regenerar QR" con confirmación; verificar con test que cambia el id y que el link anterior muestra "ficha no disponible"
-- [ ] 6.4 Avisar de reimpresión cuando cambian datos públicos vitales; verificar con test de RNTL que el aviso aparece al agregar una alergia
+- [x] 6.3 Implementar "Regenerar QR" con confirmación; verificar con test que cambia el id y que el link anterior muestra "ficha no disponible"
+- [x] 6.4 Avisar de reimpresión cuando cambian datos públicos vitales; verificar con test de RNTL que el aviso aparece al agregar una alergia
 - [ ] 6.5 Exportar el QR como imagen para imprimir y como fondo de pantalla; verificar que la imagen se comparte y se escanea impresa a 5 cm
-- [ ] 6.6 Implementar "Borrar todos mis datos"; verificar con test que borra lo local, llama al borrado remoto y el link deja de mostrar datos
+- [x] 6.6 Implementar "Borrar todos mis datos"; verificar con test que borra lo local, llama al borrado remoto y el link deja de mostrar datos
 
 ## 7. Verificación integral
 

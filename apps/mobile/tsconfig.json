@@ -4,7 +4,8 @@
   "compilerOptions": {
     "types": ["jest"],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "react-native-view-shot": ["./src/types/react-native-view-shot.d.ts"]
     }
   },
   "include": ["src", "*.ts", "expo-env.d.ts", ".expo/types/**/*.ts"]
