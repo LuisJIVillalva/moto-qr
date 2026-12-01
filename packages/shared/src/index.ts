@@ -8,5 +8,5 @@ export const APP_NAME = 'MotoQR';
 export * from './profile/schema';
 export * from './profile/visibility';
 export * from './profile/projection';
-export * from './qr/encode';
+export * from './qr/vital-summary';
 export * from './card-id/card-id';

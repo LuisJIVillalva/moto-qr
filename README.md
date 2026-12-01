@@ -170,7 +170,7 @@ Todo cambio de comportamiento empieza como una propuesta en `openspec/changes/`.
 
 ```bash
 npx @fission-ai/openspec list
-npx @fission-ai/openspec show add-emergency-profile-qr
+npx @fission-ai/openspec list --specs
 npx @fission-ai/openspec validate --all --strict
 ```
 

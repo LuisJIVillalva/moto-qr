@@ -19,57 +19,59 @@ const publication: Publication = {
   printedQrText: null,
 };
 
+const BASE = 'https://mqr.ar';
+
 describe('qr-model', () => {
   it('arma el link de la ficha sin barras duplicadas', () => {
     expect(cardUrl('https://mqr.ar/', 'X')).toBe('https://mqr.ar/e/X');
   });
 
-  it('el contenido del QR coincide con la proyección pública y termina con el link', () => {
-    const { text, url } = buildQrContent(
-      profile,
-      DEFAULT_VISIBILITY,
-      publication,
-      'https://mqr.ar',
-    );
+  it('el QR lleva solo el link, para que lo abra cualquier cámara', () => {
+    const { url } = buildQrContent(profile, DEFAULT_VISIBILITY, publication, BASE);
     expect(url).toBe('https://mqr.ar/e/Abc123Abc123Abc123Abc1');
-    expect(text).toContain('Sangre: O+');
-    expect(text).toContain('Alergias: Penicilina');
-    expect(text).toContain('Contacto: María +5491155550000');
-    expect(text).not.toContain('PRIVADO');
-    expect(text.split('\n').at(-1)).toBe(`Ficha completa: ${url}`);
   });
 
-  it('respeta la visibilidad: un campo privado no va al QR', () => {
-    const { text } = buildQrContent(
+  it('los datos vitales públicos van como texto para imprimir junto al QR', () => {
+    const { summaryLines } = buildQrContent(profile, DEFAULT_VISIBILITY, publication, BASE);
+    expect(summaryLines).toEqual([
+      'Sangre: O+',
+      'Alergias: Penicilina',
+      'Contacto: María +5491155550000',
+      'Nombre: Juan',
+    ]);
+    expect(summaryLines.join('\n')).not.toContain('PRIVADO');
+  });
+
+  it('respeta la visibilidad: un campo privado no se imprime', () => {
+    const { summaryLines } = buildQrContent(
       profile,
       setFieldVisibility(DEFAULT_VISIBILITY, 'allergies', false),
       publication,
-      'https://mqr.ar',
+      BASE,
     );
-    expect(text).not.toContain('Alergias');
+    expect(summaryLines.join('\n')).not.toContain('Alergias');
   });
 
   describe('needsReprint', () => {
+    const signature = (p: typeof profile, pub: Publication = publication) =>
+      buildQrContent(p, DEFAULT_VISIBILITY, pub, BASE).printSignature;
+
     it('no avisa si nunca se imprimió', () => {
-      expect(needsReprint(publication, 'cualquier texto')).toBe(false);
+      expect(needsReprint(publication, signature(profile))).toBe(false);
     });
 
-    it('avisa cuando el texto impreso ya no coincide con el actual', () => {
-      const printed = buildQrContent(
-        profile,
-        DEFAULT_VISIBILITY,
-        publication,
-        'https://mqr.ar',
-      ).text;
-      const withNewAllergy = buildQrContent(
-        { ...profile, allergies: ['Penicilina', 'Látex'] },
-        DEFAULT_VISIBILITY,
-        publication,
-        'https://mqr.ar',
-      ).text;
+    it('avisa cuando cambian los datos vitales impresos', () => {
+      const printed = { ...publication, printedQrText: signature(profile) };
+      expect(needsReprint(printed, signature(profile))).toBe(false);
+      expect(
+        needsReprint(printed, signature({ ...profile, allergies: ['Penicilina', 'Látex'] })),
+      ).toBe(true);
+    });
 
-      expect(needsReprint({ ...publication, printedQrText: printed }, printed)).toBe(false);
-      expect(needsReprint({ ...publication, printedQrText: printed }, withNewAllergy)).toBe(true);
+    it('avisa cuando cambia el link (QR regenerado)', () => {
+      const printed = { ...publication, printedQrText: signature(profile) };
+      const rotated = { ...publication, cardId: 'Zzz999Zzz999Zzz999Zzz9' };
+      expect(needsReprint(printed, signature(profile, rotated))).toBe(true);
     });
   });
 });

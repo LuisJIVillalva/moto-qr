@@ -90,12 +90,13 @@ export const es = {
       pending: 'Sin conexión: la ficha se publicará cuando vuelva la conexión.',
       'nothing-to-publish': '',
     },
-    truncated: 'No todos los datos públicos entran en el QR: el resto se ve en la ficha web.',
-    reprint: 'Cambiaron tus datos vitales: el sticker impreso quedó desactualizado. Reimprimilo.',
+    printedSummary: 'Se imprime junto al QR (se lee sin internet):',
+    truncated: 'No todos los datos públicos entran en el sticker: el resto se ve en la ficha web.',
+    reprint:
+      'Cambiaron tus datos vitales o el link: el sticker impreso quedó desactualizado. Reimprimilo.',
     openCard: 'Ver mi ficha web',
     exportPrint: 'Exportar para imprimir',
     exportWallpaper: 'Usar como fondo de pantalla',
-    wallpaperTitle: 'EMERGENCIA – escanear',
     regenerate: 'Regenerar QR',
     regenerateTitle: '¿Regenerar el código QR?',
     regenerateMessage:

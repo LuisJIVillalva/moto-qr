@@ -108,8 +108,9 @@ describe('HomeContainer', () => {
       expect(api.publish).toHaveBeenCalledTimes(1);
     });
     const cardId = api.publish.mock.calls[0]?.[0];
-    expect(qrText()).toContain(`Ficha completa: https://mqr.ar/e/${cardId ?? ''}`);
-    expect(qrText()).toContain('Sangre: O+');
+    // El QR lleva solo el link; los datos vitales se muestran (e imprimen) como texto.
+    expect(qrText()).toBe(`https://mqr.ar/e/${cardId ?? ''}`);
+    expect(screen.getAllByText('Sangre: O+').length).toBeGreaterThan(0);
     expect(await screen.findByText('Ficha publicada y al día.')).toBeVisible();
   });
 
@@ -117,7 +118,7 @@ describe('HomeContainer', () => {
     const { api, goOnline } = await setup({ online: false });
 
     expect(await screen.findByText(/Sin conexión: la ficha se publicará/)).toBeVisible();
-    expect(qrText()).toContain('Sangre: O+');
+    expect(qrText()).toMatch(/^https:\/\/mqr\.ar\/e\/[0-9A-Za-z]{22}$/);
 
     await goOnline();
     await waitFor(() => {
@@ -141,7 +142,7 @@ describe('HomeContainer', () => {
 
     await saveProfile({ ...profile, allergies: ['Penicilina', 'Látex'] });
     expect(await screen.findByText(/el sticker impreso quedó desactualizado/)).toBeVisible();
-    expect(qrText()).toContain('Alergias: Penicilina, Látex');
+    expect(screen.getAllByText('Alergias: Penicilina, Látex').length).toBeGreaterThan(0);
   });
 
   it('borrar todos los datos, tras confirmar, borra en el servidor y en el celular', async () => {

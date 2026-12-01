@@ -2,18 +2,25 @@ import type { PublicProjection } from '../profile/projection';
 import type { BloodType, EmergencyContact } from '../profile/schema';
 import { createTextEncoder, type TextEncoderLike } from '../platform';
 
-/** Tope del contenido del QR en bytes UTF-8 (no en caracteres). */
-export const QR_MAX_BYTES = 350;
-/** Nivel de corrección de errores: ~25% del QR puede dañarse y seguir leyéndose. */
+/**
+ * El QR lleva SOLO la URL de la ficha: muchas cámaras nativas no saben abrir un QR de
+ * texto (prueba de campo, ver design.md §5). Los datos vitales se IMPRIMEN como texto
+ * junto al QR, para leerlos sin internet ni celular. Este módulo arma ese texto.
+ */
+
+/** Nivel de corrección de errores del QR: ~25% puede dañarse y seguir leyéndose. */
 export const QR_ERROR_CORRECTION = 'Q';
 
-export const QR_HEADER = 'EMERGENCIA MEDICA - MotoQR';
-export const QR_TRUNCATED_NOTE = '(Datos recortados: ver ficha completa)';
+/** Tope del texto impreso en bytes UTF-8: lo que entra legible en un sticker de ~6 cm. */
+export const VITAL_SUMMARY_MAX_BYTES = 240;
+
+export const STICKER_TITLE = 'EMERGENCIA MÉDICA – escanear';
+export const VITAL_SUMMARY_TRUNCATED_NOTE = 'Más datos: escaneá el QR';
 const ELLIPSIS = '…';
 
-export interface QrText {
-  /** Texto plano que va dentro del QR. */
-  text: string;
+export interface VitalSummary {
+  /** Líneas de texto en orden de lectura (sin título ni URL). */
+  lines: string[];
   /** `true` si algún dato público no entró y quedó solo en la ficha web. */
   truncated: boolean;
 }
@@ -56,11 +63,11 @@ const candidatesByPriority = (projection: PublicProjection): Candidate[] => {
   const candidates: Candidate[] = [];
 
   if (projection.bloodType !== undefined) {
-    candidates.push({ position: 2, variants: [`Sangre: ${bloodLabel(projection.bloodType)}`] });
+    candidates.push({ position: 1, variants: [`Sangre: ${bloodLabel(projection.bloodType)}`] });
   }
   if (projection.allergies !== undefined) {
     candidates.push({
-      position: 3,
+      position: 2,
       variants:
         projection.allergies.length > 0
           ? listVariants('Alergias', projection.allergies)
@@ -70,55 +77,46 @@ const candidatesByPriority = (projection: PublicProjection): Candidate[] => {
   const [primary] = projection.contacts;
   if (primary !== undefined) {
     candidates.push({
-      position: 5,
+      position: 4,
       variants: [contactLine(primary, true), contactLine(primary, false)],
     });
   }
   if (projection.conditions !== undefined && projection.conditions.length > 0) {
-    candidates.push({ position: 4, variants: listVariants('Condiciones', projection.conditions) });
+    candidates.push({ position: 3, variants: listVariants('Condiciones', projection.conditions) });
   }
   if (projection.displayName !== undefined) {
-    candidates.push({ position: 1, variants: [`Nombre: ${projection.displayName}`] });
+    candidates.push({ position: 5, variants: [`Nombre: ${projection.displayName}`] });
   }
 
   return candidates;
 };
 
-const join = (lines: string[]): string => lines.join('\n');
+const linesCost = (lines: string[]): number =>
+  lines.reduce((total, line) => total + byteLength(line) + 1, 0);
 
 /**
- * Codifica los datos vitales públicos como texto plano legible por cualquier lector
- * de QR sin internet, terminando con el link a la ficha completa.
+ * Arma el texto de los datos vitales públicos que se imprime junto al QR.
  *
- * Si todo no entra en {@link QR_MAX_BYTES}, incluye los datos por prioridad, recorta
- * listas largas y agrega {@link QR_TRUNCATED_NOTE}.
+ * Si todo no entra en {@link VITAL_SUMMARY_MAX_BYTES}, incluye los datos por prioridad
+ * (sangre, alergias y contacto primero), recorta listas largas y agrega
+ * {@link VITAL_SUMMARY_TRUNCATED_NOTE}.
  */
-export const encodeQrText = (projection: PublicProjection, url: string): QrText => {
-  const urlLine = `Ficha completa: ${url}`;
+export const buildVitalSummary = (
+  projection: PublicProjection,
+  maxBytes: number = VITAL_SUMMARY_MAX_BYTES,
+): VitalSummary => {
   const candidates = candidatesByPriority(projection);
+  const ordered = (chosen: { position: number; line: string }[]): string[] =>
+    [...chosen].sort((a, b) => a.position - b.position).map((c) => c.line);
 
-  const build = (chosen: { position: number; line: string }[], truncated: boolean): string =>
-    join([
-      QR_HEADER,
-      ...[...chosen].sort((a, b) => a.position - b.position).map((c) => c.line),
-      ...(truncated ? [QR_TRUNCATED_NOTE] : []),
-      urlLine,
-    ]);
-
-  const full = build(
+  const full = ordered(
     candidates.map((c) => ({ position: c.position, line: c.variants[0] ?? '' })),
-    false,
   );
-  if (byteLength(full) <= QR_MAX_BYTES) return { text: full, truncated: false };
-
-  const minimal = build([], true);
-  if (byteLength(minimal) > QR_MAX_BYTES) {
-    throw new RangeError(`La URL es demasiado larga para el QR (${String(byteLength(url))} bytes)`);
-  }
+  if (linesCost(full) <= maxBytes) return { lines: full, truncated: false };
 
   // Cada línea ocupa su largo + 1 byte del salto de línea.
   const cost = (line: string): number => byteLength(line) + 1;
-  let remaining = QR_MAX_BYTES - byteLength(minimal);
+  let remaining = maxBytes - cost(VITAL_SUMMARY_TRUNCATED_NOTE);
 
   // Pasada 1: reservar la variante MÁS CORTA de cada dato, por prioridad, para que un
   // dato de alta prioridad muy largo (p. ej. muchas alergias) no deje afuera a los demás.
@@ -141,5 +139,5 @@ export const encodeQrText = (projection: PublicProjection, url: string): QrText 
     }
   }
 
-  return { text: build(chosen, true), truncated: true };
+  return { lines: [...ordered(chosen), VITAL_SUMMARY_TRUNCATED_NOTE], truncated: true };
 };
