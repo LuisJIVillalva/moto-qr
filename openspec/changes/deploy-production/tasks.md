@@ -4,15 +4,15 @@ Las tareas marcadas **(vos)** requieren la cuenta o una acción del usuario: cre
 
 ## 1. Preparar el repo para producción
 
-- [ ] 1.1 Separar la config de auth de producción: el límite de 300 usuarios anónimos por hora queda solo para el entorno local y de CI; verificar con `supabase config` o revisando el diff que producción usa el valor por defecto
-- [ ] 1.2 Agregar `apps/web/vercel.json` (región `gru1`, instalación y build del monorepo con pnpm); verificar que `vercel build` local termina sin errores
+- [x] 1.1 Separar la config de auth de producción: `config.jsonc` (con el límite de 300 usuarios anónimos por hora) queda solo para local y CI y **no** se empuja a producción con `config push`; en producción la auth se configura en el panel (login anónimo activado, límite por defecto). Verificado: documentado en el README y se comprueba en 2.3
+- [ ] 1.2 Agregar `apps/web/vercel.json` (región `gru1`; Vercel detecta solo el monorepo pnpm); verificar con el primer despliegue (3.2) que el build termina y las funciones corren en `gru1`
 - [ ] 1.3 Agregar `apps/mobile/eas.json` con el perfil `production` (APK, variables `EXPO_PUBLIC_*` de producción); verificar con `eas config --profile production`
-- [ ] 1.4 Agregar `.github/workflows/keep-alive.yml` (cron diario que pide la Edge Function y la ficha web, y falla si alguna no responde); verificar corriéndolo a mano contra el entorno local
-- [ ] 1.5 Documentar en el README el despliegue de cada parte, las variables y secretos, el keep-alive (y que GitHub lo desactiva tras 60 días sin actividad) y el supuesto de uso no comercial de Vercel Hobby; verificar que los comandos documentados coinciden con los usados
+- [x] 1.4 Agregar `.github/workflows/keep-alive.yml` (cron diario que pide la Edge Function y la ficha web, y falla si alguna no responde); verificar corriéndolo a mano contra el entorno local
+- [x] 1.5 Documentar en el README el despliegue de cada parte, las variables y secretos, el keep-alive (y que GitHub lo desactiva tras 60 días sin actividad) y el supuesto de uso no comercial de Vercel Hobby; verificar que los comandos documentados coinciden con los usados
 
 ## 2. Backend en Supabase
 
-- [ ] 2.1 **(vos)** Crear la cuenta de Supabase (si no existe) y un proyecto en la región São Paulo; pasarme el *project ref* y un *access token* para la CLI
+- [ ] 2.1 **(vos)** Crear la cuenta de Supabase (si no existe) y un proyecto en la región São Paulo; iniciar sesión en la CLI (`supabase login`, el token queda en la máquina y no pasa por el asistente) y pasarme el *project ref*
 - [ ] 2.2 Vincular el proyecto (`supabase link`) y aplicar las migraciones (`supabase db push`); verificar que existen `public_cards`, las funciones SQL, el bucket `card-photos` y sus políticas
 - [ ] 2.3 Activar el login anónimo en el proyecto y generar `CARD_PROXY_SECRET`; desplegar la función (`supabase functions deploy card`) con el secreto; verificar que `GET <FUNCTIONS_URL>/card/<id-inexistente>` responde el 404 genérico
 - [ ] 2.4 Correr los tests de integración del backend contra producción con un usuario anónimo de prueba y borrar después los datos de prueba; verificar que pasan y que no quedan filas ni fotos

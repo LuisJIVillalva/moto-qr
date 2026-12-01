@@ -1,0 +1,19 @@
+{
+  "cli": {
+    "version": ">= 27.9.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "production": {
+      "autoIncrement": true,
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "PENDIENTE",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "PENDIENTE",
+        "EXPO_PUBLIC_CARD_BASE_URL": "PENDIENTE"
+      }
+    }
+  }
+}
