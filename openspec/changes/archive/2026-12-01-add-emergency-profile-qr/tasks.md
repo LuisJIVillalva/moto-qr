@@ -45,22 +45,23 @@
 - [x] 6.2 Mostrar el QR (nivel Q) generado con `encodeQrText`; verificar con test que el contenido coincide con la proyección y con un lector real en un dispositivo
 - [x] 6.3 Implementar "Regenerar QR" con confirmación; verificar con test que cambia el id y que el link anterior muestra "ficha no disponible"
 - [x] 6.4 Avisar de reimpresión cuando cambian datos públicos vitales; verificar con test de RNTL que el aviso aparece al agregar una alergia
-- [ ] 6.5 Exportar el QR como imagen para imprimir y como fondo de pantalla; verificar que la imagen se comparte y se escanea impresa a 5 cm
+- [x] 6.5 Exportar el QR como imagen para imprimir y como fondo de pantalla; verificar que la imagen se comparte y se escanea impresa a 5 cm
 - [x] 6.6 Implementar "Borrar todos mis datos"; verificar con test que borra lo local, llama al borrado remoto y el link deja de mostrar datos
 
 ## 7. Verificación integral
 
 - [x] 7.1 Flujo E2E con Maestro: consentimiento → cargar ficha → generar QR → abrir link → ficha web correcta
-- [ ] 7.2 Prueba de campo: escanear el sticker impreso con cámaras nativas de Android e iOS en modo avión y confirmar que se leen los datos vitales
+- [x] 7.2 Prueba de campo con el sticker impreso: sin conexión los datos vitales se leen en el texto impreso; con conexión, la cámara nativa de un celular Android sin la app abre la ficha (ajustado al diseño del §5: el QR lleva solo el link)
 
 ## 8. Ajuste por la prueba de campo: QR solo con el link
 
 - [x] 8.1 Reemplazar `encodeQrText` por `buildVitalSummary(projection)` en `shared` (líneas de texto para imprimir, sin URL, con recorte por prioridad); verificar con tests de tabla (límite, acentos, recorte, privados excluidos)
 - [x] 8.2 La app muestra un QR con solo la URL y, debajo, el resumen vital que se imprime; verificar con tests de RNTL que el valor del QR es exactamente la URL
 - [x] 8.3 El sticker para imprimir y el fondo de pantalla incluyen el QR y el resumen vital como texto; el aviso de reimpresión considera texto y link; verificar exportando en el celular y decodificando el QR (solo URL)
-- [ ] 8.4 Escanear el sticker nuevo impreso con la cámara nativa de un celular **sin** la app instalada y verificar que abre la ficha
+- [x] 8.4 Escanear el sticker nuevo impreso con la cámara nativa de un celular **sin** la app instalada y verificar que abre la ficha
 
 ## Workflow follow-up
 
 - Archivar el cambio con `openspec archive add-emergency-profile-qr` cuando la revisión esté aprobada.
 - Definir el dominio corto y el nombre comercial (preguntas abiertas del diseño).
+- Probar el sticker con la cámara de un iPhone (la app iOS está fuera de alcance, pero quien asista en un accidente puede tener uno).
