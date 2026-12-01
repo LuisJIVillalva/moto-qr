@@ -154,7 +154,7 @@ La base cifrada usa SQLCipher, que **no está en Expo Go**: hay que usar un _dev
    maestro test apps/mobile/e2e/emergency-flow.yaml
    ```
 
-`android/` e `ios/` no se versionan: Expo los genera desde `app.json`. Para iOS hace falta un Mac o [EAS Build](https://docs.expo.dev/build/introduction/).
+`android/` no se versiona: Expo lo genera desde `app.json`. La app iOS está fuera de alcance por ahora.
 
 ## Convenciones
 

@@ -22,6 +22,7 @@ En un accidente de moto, los primeros minutos son críticos y quien asiste (para
 - Integración con servicios de emergencia (107/911) o historias clínicas.
 - Cuentas con email/contraseña, sincronización entre varios dispositivos y perfiles familiares.
 - Monetización, tienda de stickers físicos y NFC.
+- App para iOS (por ahora solo Android). La ficha web y el QR sí se leen desde cualquier celular, iPhone incluido.
 
 ### Impacto en privacidad
 

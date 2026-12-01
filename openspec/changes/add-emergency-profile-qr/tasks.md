@@ -33,7 +33,7 @@
 
 ## 5. App móvil: consentimiento y ficha (`apps/mobile`)
 
-- [ ] 5.1 Crear la app Expo con Expo Router, i18n (es) y estructura por features; verificar que abre en Android e iOS (Expo Go o dev build)
+- [x] 5.1 Crear la app Expo con Expo Router, i18n (es) y estructura por features; verificar que abre en Android (dev build). iOS queda fuera de alcance por ahora
 - [x] 5.2 Implementar la pantalla de consentimiento y descargo que bloquea la carga hasta aceptar; verificar con test de RNTL ambos caminos (aceptar y rechazar)
 - [x] 5.3 Implementar el almacenamiento local cifrado (SQLite + clave en SecureStore); verificar con test que la ficha persiste y se lee sin conexión
 - [x] 5.4 Implementar el formulario de la ficha con React Hook Form + Zod compartido, incluido contactos 1–3; verificar con tests de RNTL que muestra errores por campo y respeta el límite de contactos

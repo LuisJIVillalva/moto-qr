@@ -6,7 +6,7 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
   ## Producto
-  MotoQR: app móvil (Android + iOS) para motociclistas. El usuario carga su ficha
+  MotoQR: app móvil (Android; iOS fuera de alcance por ahora) para motociclistas. El usuario carga su ficha
   médica de emergencia (grupo sanguíneo, alergias, patologías, medicación,
   contactos de emergencia, cobertura médica, donante de órganos) y genera un QR
   para pegar en el casco/moto o llevar en el celular. Quien lo escanea (paramédico,
