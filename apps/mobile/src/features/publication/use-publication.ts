@@ -37,8 +37,12 @@ export const usePublication = ({
   const sync = useCallback(async () => {
     if (publisher === null || profile === null) return;
     setStatus('syncing');
-    const result = await publisher.sync(profile, visibility);
-    setStatus(result);
+    try {
+      setStatus(await publisher.sync(profile, visibility));
+    } catch {
+      // Cualquier falla inesperada deja la publicación pendiente; se reintenta luego.
+      setStatus('pending');
+    }
     await refresh();
   }, [publisher, profile, visibility, refresh]);
 

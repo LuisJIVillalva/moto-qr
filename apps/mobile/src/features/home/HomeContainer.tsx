@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Text, View } from 'react-native';
 
 import type { RemoteConfig } from '@/config';
+import { newCardId } from '@/features/publication/card-id';
 import { deleteAllData } from '@/features/publication/delete-all';
 import { createPublisher, type CardApi } from '@/features/publication/publisher';
 import { usePublication, type OnReconnect } from '@/features/publication/use-publication';
@@ -37,7 +38,7 @@ export function HomeContainer({
   const currentVisibility = visibility ?? DEFAULT_VISIBILITY;
 
   const publisher = useMemo(
-    () => (config ? createPublisher({ api: createApi(config), storage }) : null),
+    () => (config ? createPublisher({ api: createApi(config), storage, newCardId }) : null),
     [config, createApi, storage],
   );
   const { publication, status, markPrinted, rotate } = usePublication({

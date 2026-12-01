@@ -1,7 +1,8 @@
 import { setFieldVisibility, VISIBILITY_FIELDS, type Visibility } from '@moto-qr/shared';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 
+import { Screen } from '@/ui/Screen';
 import { colors, ui } from '@/ui/theme';
 
 /** Un interruptor por campo: encendido = se muestra al escanear el QR. */
@@ -15,7 +16,7 @@ export function VisibilityScreen({
   const { t } = useTranslation();
 
   return (
-    <ScrollView style={ui.screen} contentContainerStyle={ui.content}>
+    <Screen>
       <Text style={ui.body}>{t('visibility.intro')}</Text>
       {VISIBILITY_FIELDS.map((field) => {
         const label = t(`visibility.fields.${field}`);
@@ -33,6 +34,6 @@ export function VisibilityScreen({
           </View>
         );
       })}
-    </ScrollView>
+    </Screen>
   );
 }

@@ -1,33 +1,46 @@
 # Tarea 7.1: consentimiento → cargar ficha → generar QR → abrir link → ficha web correcta.
 # Requiere: backend local (db:start), ficha web en :3000 y el celular con `adb reverse`
-# de los puertos 8081, 54321 y 3000 (ver README).
+# de los puertos 8081, 54321 y 3000 (ver README). El navegador del celular tiene que
+# estar configurado (la pantalla de bienvenida de Chrome corta el último paso).
 appId: app.motoqr.mobile
 ---
 - launchApp:
     clearState: true
 
-# Consentimiento
-- assertVisible: 'Tu privacidad'
+# Consentimiento (el primer arranque genera la clave de cifrado y puede tardar)
+- extendedWaitUntil:
+    visible: 'Tu privacidad'
+    timeout: 30000
 - tapOn: 'Acepto'
 
 # Cargar la ficha
 - tapOn: 'Cargar mi ficha'
-- tapOn: 'Nombre para mostrar'
+- tapOn:
+    id: 'displayName'
 - inputText: 'Juan Perez'
 - tapOn: 'O+'
-- tapOn: 'Alergias (una por línea)'
+- tapOn:
+    id: 'allergiesText'
 - inputText: 'Penicilina'
-- hideKeyboard
+# Cerrar el teclado tocando un texto fijo (no usar hideKeyboard: en Android es "Atrás").
+- tapOn: 'Grupo sanguíneo'
 - scrollUntilVisible:
     element: 'Agregar contacto'
 - tapOn: 'Agregar contacto'
-- tapOn: 'Nombre'
-- inputText: 'Maria'
 - scrollUntilVisible:
-    element: 'Teléfono con código de país.*'
-- tapOn: 'Teléfono con código de país.*'
+    element:
+      id: 'contacts.0.name'
+- tapOn:
+    id: 'contacts.0.name'
+- inputText: 'Maria'
+- tapOn: 'Contacto principal'
+- scrollUntilVisible:
+    element:
+      id: 'contacts.0.phone'
+- tapOn:
+    id: 'contacts.0.phone'
 - inputText: '+5491155550000'
-- hideKeyboard
+- tapOn: 'Contacto principal'
 - scrollUntilVisible:
     element: 'Guardar'
 - tapOn: 'Guardar'

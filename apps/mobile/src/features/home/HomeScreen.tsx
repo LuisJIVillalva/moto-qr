@@ -1,9 +1,10 @@
 import { publicFields, type EmergencyProfile, type Visibility } from '@moto-qr/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/ui/Button';
+import { Screen } from '@/ui/Screen';
 import { ui } from '@/ui/theme';
 
 export function HomeScreen({
@@ -27,17 +28,17 @@ export function HomeScreen({
 
   if (profile === null) {
     return (
-      <ScrollView style={ui.screen} contentContainerStyle={ui.content}>
+      <Screen>
         <Text style={ui.body}>{t('home.empty')}</Text>
         <Button label={t('home.create')} onPress={onEditProfile} />
-      </ScrollView>
+      </Screen>
     );
   }
 
   const fields = publicFields(visibility).map((field) => t(`visibility.fields.${field}`));
 
   return (
-    <ScrollView style={ui.screen} contentContainerStyle={ui.content}>
+    <Screen>
       <View style={ui.card}>
         <Text style={ui.subtitle}>{profile.displayName}</Text>
         <Text style={ui.body}>
@@ -52,6 +53,6 @@ export function HomeScreen({
       <Button label={t('home.edit')} variant="secondary" onPress={onEditProfile} />
       <Button label={t('home.visibility')} variant="secondary" onPress={onEditVisibility} />
       {footer}
-    </ScrollView>
+    </Screen>
   );
 }

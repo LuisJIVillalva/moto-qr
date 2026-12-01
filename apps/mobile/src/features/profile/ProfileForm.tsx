@@ -7,9 +7,10 @@ import {
 import { Controller, useFieldArray, useForm, type Control, type FieldPath } from 'react-hook-form';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/ui/Button';
+import { Screen } from '@/ui/Screen';
 import { ui } from '@/ui/theme';
 
 import {
@@ -50,6 +51,7 @@ function TextField({
             <Text style={ui.label}>{label}</Text>
             <TextInput
               accessibilityLabel={label}
+              testID={name}
               value={typeof field.value === 'string' ? field.value : ''}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
@@ -129,11 +131,7 @@ export function ProfileForm({
   const atContactLimit = contacts.fields.length >= MAX_CONTACTS;
 
   return (
-    <ScrollView
-      style={ui.screen}
-      contentContainerStyle={ui.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen>
       <TextField control={control} name="displayName" label={t('profile.displayName')} />
 
       <Controller
@@ -251,6 +249,6 @@ export function ProfileForm({
       )}
 
       <Button label={t('common.save')} onPress={() => void handleSubmit(onSubmit)()} />
-    </ScrollView>
+    </Screen>
   );
 }
