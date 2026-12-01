@@ -189,7 +189,7 @@ Desde `apps/backend`, con la CLI del proyecto:
 
 ### Ficha web (Vercel)
 
-Proyecto de Vercel con raíz `apps/web` (región fijada en `apps/web/vercel.json`). Variables de entorno:
+Proyecto de Vercel con raíz `apps/web` (región fijada en `apps/web/vercel.json`), publicado en **https://moto-qr-phi.vercel.app**: es la URL que va en los QR, así que no hay que renombrar el proyecto ni quitarle el dominio. _Deployment Protection_ en _Standard_ (protege solo los previews; el dominio de producción tiene que ser público). Variables de entorno:
 
 - `CARD_API_URL` = `https://<ref>.supabase.co/functions/v1`
 - `CARD_PROXY_SECRET` = el mismo secreto que la función

@@ -10,9 +10,9 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "PENDIENTE",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "PENDIENTE",
-        "EXPO_PUBLIC_CARD_BASE_URL": "PENDIENTE"
+        "EXPO_PUBLIC_SUPABASE_URL": "https://ufvzzikkhfxxntvosrla.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_is-3KUmsKuKgNpnis9vpkw_sMhMaBlH",
+        "EXPO_PUBLIC_CARD_BASE_URL": "https://moto-qr-phi.vercel.app"
       }
     }
   }

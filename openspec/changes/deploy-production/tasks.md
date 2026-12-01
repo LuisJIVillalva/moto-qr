@@ -12,14 +12,14 @@ Las tareas marcadas **(vos)** requieren la cuenta o una acción del usuario: cre
 
 ## 2. Backend en Supabase
 
-- [ ] 2.1 **(vos)** Crear la cuenta de Supabase (si no existe) y un proyecto en la región São Paulo; iniciar sesión en la CLI (`supabase login`, el token queda en la máquina y no pasa por el asistente) y pasarme el *project ref*
-- [ ] 2.2 Vincular el proyecto (`supabase link`) y aplicar las migraciones (`supabase db push`); verificar que existen `public_cards`, las funciones SQL, el bucket `card-photos` y sus políticas
-- [ ] 2.3 Activar el login anónimo en el proyecto y generar `CARD_PROXY_SECRET`; desplegar la función (`supabase functions deploy card`) con el secreto; verificar que `GET <FUNCTIONS_URL>/card/<id-inexistente>` responde el 404 genérico
-- [ ] 2.4 Correr los tests de integración del backend contra producción con un usuario anónimo de prueba y borrar después los datos de prueba; verificar que pasan y que no quedan filas ni fotos
+- [x] 2.1 **(vos)** Crear la cuenta de Supabase (si no existe) y un proyecto en la región São Paulo; iniciar sesión en la CLI (`supabase login`, el token queda en la máquina y no pasa por el asistente) y pasarme el *project ref*
+- [x] 2.2 Vincular el proyecto (`supabase link`) y aplicar las migraciones (`supabase db push`); verificar que existen `public_cards`, las funciones SQL, el bucket `card-photos` y sus políticas
+- [x] 2.3 Activar el login anónimo en el proyecto y generar `CARD_PROXY_SECRET`; desplegar la función (`supabase functions deploy card`) con el secreto; verificar que `GET <FUNCTIONS_URL>/card/<id-inexistente>` responde el 404 genérico
+- [x] 2.4 Prueba de humo contra producción con un usuario anónimo (login, subir foto, publicar, leer ficha y foto por la Edge Function sin exponer el dueño, borrar todo); verificar que pasa y que no quedan filas ni fotos. No se corre la suite de integración completa: crea decenas de usuarios anónimos y superaría el límite por IP de producción
 
 ## 3. Ficha web en Vercel
 
-- [ ] 3.1 **(vos)** Iniciar sesión en Vercel e importar el repo (raíz `apps/web`); elegir el nombre del proyecto, que define la URL de los QR
+- [x] 3.1 **(vos)** Iniciar sesión en Vercel e importar el repo (raíz `apps/web`); elegir el nombre del proyecto, que define la URL de los QR. Quedó `https://moto-qr-phi.vercel.app` (`moto-qr.vercel.app` es de otra persona)
 - [ ] 3.2 Configurar `CARD_API_URL` y `CARD_PROXY_SECRET` en Vercel y desplegar `main`; verificar que `/e/<id-inexistente>` responde la página genérica 404 con `noindex`
 - [ ] 3.3 Verificar rendimiento y privacidad en producción: datos vitales en < 2 s con 3G simulado y cabeceras `no-store`/`noindex` (correr los E2E de Playwright contra la URL de producción con una ficha de prueba)
 

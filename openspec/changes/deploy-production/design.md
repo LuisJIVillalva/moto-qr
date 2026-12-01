@@ -27,7 +27,7 @@ La ficha es lo que abre un paramédico: no puede tardar. Render Free **duerme** 
 
 Vercel es la plataforma de Next.js: soporta el monorepo, ejecuta el SSR como funciones que arrancan en milisegundos, no duerme y despliega cada push a `main` (previews en los PR). Las funciones se fijan en **`gru1` (São Paulo)**, la misma región que Supabase, para que la consulta a la base sea corta.
 
-- **Supuesto a confirmar**: el plan Hobby es para uso **personal o no comercial**. Mientras MotoQR sea un proyecto personal o piloto, entra. Si pasa a tener fines comerciales, se migra a Vercel Pro (USD 20/mes) o a Cloudflare Workers (gratis, también para uso comercial, con OpenNext); el código no cambia.
+- **Confirmado (2026-12-01)**: el plan Hobby es para uso **personal o no comercial**, y el usuario confirmó que MotoQR es un proyecto personal. Si pasa a tener fines comerciales, se migra a Vercel Pro (USD 20/mes) o a Cloudflare Workers (gratis, también para uso comercial, con OpenNext); el código no cambia.
 - Alternativa: Render Free con ping → descartada por el arranque en frío. Cloudflare Workers → buena opción, pero requiere cuenta nueva y adaptar Next.js con OpenNext; queda como plan B.
 
 ### 2. Backend en Supabase Free, región São Paulo (`sa-east-1`)
@@ -53,7 +53,7 @@ Backend → web (necesita la URL de las funciones) → keep-alive → APK (neces
 
 ## Risks / Trade-offs
 
-- [Vercel Hobby es para uso no comercial] → confirmar con el usuario; migrar a Vercel Pro o a Cloudflare si cambia el uso.
+- [Vercel Hobby es para uso no comercial] → confirmado como proyecto personal; migrar a Vercel Pro o a Cloudflare si cambia el uso.
 - [Supabase pausa el proyecto si falla el ping] → ping diario con aviso por email; el margen es de 7 días.
 - [Abuso del login anónimo (creación masiva de usuarios)] → límite por IP de Supabase; CAPTCHA (Turnstile) como seguimiento si aparece abuso.
 - [Perder la clave de firma de Android] → la administra EAS; documentar que no se borre el proyecto de Expo.
@@ -71,4 +71,4 @@ Rollback: Vercel permite volver a un despliegue anterior con un clic; la app pue
 
 ## Open Questions
 
-- Nombre del proyecto en Vercel. Define la URL que va en los QR, por ejemplo `motoqr.vercel.app` si está libre. Se elige al crearlo.
+- ~~Nombre del proyecto en Vercel~~ → resuelto: `https://moto-qr-phi.vercel.app` (`moto-qr.vercel.app` ya era de otra persona). El dominio de producción es público; *Deployment Protection* queda en *Standard* (protege solo los previews).
