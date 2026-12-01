@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Request, Response, URL y crypto.subtle: APIs web que usa la Edge Function.
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["jest", "node"]
+  },
+  "include": ["supabase/functions/**/*.ts", "tests/**/*.ts"],
+  // index.ts corre en Deno (Deno.serve, imports npm:); se verifica al servir la función.
+  "exclude": ["supabase/functions/**/index.ts"]
+}

@@ -1,7 +1,7 @@
 {
   "name": "moto-qr",
   "private": true,
-  "description": "MotoQR: ficha médica de emergencia con QR para motociclistas",
+  "description": "MotoQR: ficha m\u00e9dica de emergencia con QR para motociclistas",
   "packageManager": "pnpm@10.34.9",
   "engines": {
     "node": ">=22.20.0"
@@ -28,5 +28,10 @@
     "typescript": "5.9.3",
     "typescript-eslint": "8.74.0"
   },
-  "type": "module"
+  "type": "module",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "supabase"
+    ]
+  }
 }

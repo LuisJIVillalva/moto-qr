@@ -15,6 +15,8 @@ export default tseslint.config(
       '**/.next/**',
       '.agents/**',
       '.claude/**',
+      // Corre en Deno (Deno.serve, imports npm:); su lógica está en handler.ts, que sí se analiza.
+      'apps/backend/supabase/functions/**/index.ts',
     ],
   },
   js.configs.recommended,

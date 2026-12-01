@@ -51,3 +51,26 @@ jobs:
           node-version-file: .nvmrc
 
       - run: npx -y @fission-ai/openspec@2.2.0 validate --all --strict --no-interactive
+
+  backend-integration:
+    name: Tests de integración del backend (Supabase local)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter @moto-qr/backend db:start
+
+      - run: pnpm --filter @moto-qr/backend test:integration
+
+      - if: always()
+        run: pnpm --filter @moto-qr/backend db:stop
