@@ -193,3 +193,88 @@ footer strong,
 main strong {
   color: var(--text);
 }
+
+a:not(.call) {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+.policy-header {
+  margin: 0 -1rem 1.25rem;
+  padding: 1.25rem 1rem;
+  background: var(--surface);
+  border-bottom: 4px solid var(--accent);
+}
+
+.policy-header h1 {
+  margin: 0.2rem 0 0.4rem;
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--text);
+}
+
+.policy-brand {
+  margin: 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.policy-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.draft-banner {
+  margin: 1rem 0 1.25rem;
+  padding: 0.9rem 1.1rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.policy-section {
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.policy-section h2 {
+  margin-top: 0;
+  color: var(--text);
+}
+
+.policy-section p {
+  margin: 0 0 0.75rem;
+}
+
+.policy-section p:last-child {
+  margin-bottom: 0;
+}
+
+.policy-list {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.policy-list li {
+  margin-bottom: 0.6rem;
+}
+
+.policy-list li:last-child {
+  margin-bottom: 0;
+}
+
+.footer-links {
+  margin: 0.75rem 0 0;
+}

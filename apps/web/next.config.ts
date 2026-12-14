@@ -13,7 +13,18 @@ const nextConfig: NextConfig = {
   // `shared` se consume como código TypeScript del monorepo.
   transpilePackages: ['@moto-qr/shared'],
   headers() {
-    return Promise.resolve([{ source: '/:path*', headers: securityHeaders }]);
+    return Promise.resolve([
+      { source: '/:path*', headers: securityHeaders },
+      {
+        source: '/privacidad',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=3600, stale-while-revalidate=86400',
+          },
+        ],
+      },
+    ]);
   },
 };
 
