@@ -1,13 +1,10 @@
 /**
- * Dominio compartido de MotoQR: esquemas de la ficha, visibilidad por campo,
- * proyección pública, codificación del QR e identificador del link.
- * Código puro y sin dependencias de UI: lo consumen la app, la web y el backend.
+ * Dominio compartido de MotoQR: esquemas de la ficha médica minimizada,
+ * validación de lotes, identificador opaco del link y paleta de marca.
+ * Código puro y sin dependencias de UI: lo consumen la web y el backend.
  */
 export const APP_NAME = 'MotoQR';
 
-export * from './profile/schema';
-export * from './profile/visibility';
-export * from './profile/projection';
-export * from './qr/vital-summary';
-export * from './card-id/card-id';
-export * from './theme/palette';
+export * from './profile/schema.ts';
+export * from './card-id/card-id.ts';
+export * from './theme/palette.ts';

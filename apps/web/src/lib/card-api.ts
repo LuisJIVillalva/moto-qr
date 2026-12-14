@@ -1,9 +1,11 @@
 import 'server-only';
 
-import { isValidCardId, publicProjectionSchema, type PublicProjection } from '@moto-qr/shared';
+import { emergencyCardSchema, isValidCardId, type EmergencyCard } from '@moto-qr/shared';
 
 export type CardResult =
-  { status: 'ok'; card: PublicProjection; updatedAt: string } | { status: 'not_available' };
+  | { status: 'active'; card: EmergencyCard; updatedAt: string }
+  | { status: 'unclaimed' }
+  | { status: 'not_available' };
 
 /** Cabeceras que la Edge Function `card` reconoce para el rate limiting por visitante. */
 const PROXY_HEADERS = { secret: 'x-moto-proxy-secret', clientIp: 'x-moto-client-ip' } as const;
@@ -11,7 +13,7 @@ const PROXY_HEADERS = { secret: 'x-moto-proxy-secret', clientIp: 'x-moto-client-
 const NOT_AVAILABLE: CardResult = { status: 'not_available' };
 
 /**
- * Pide la ficha pública a la Edge Function. Inexistente, revocada, inválida o con datos
+ * Pide el estado del QR a la Edge Function. Inexistente, revocado, inválido o con datos
  * que no cumplen el esquema se tratan igual: "no disponible".
  */
 const apiBase = (): string => {
@@ -38,15 +40,24 @@ export const getPublicCard = async (cardId: string, visitorIp?: string): Promise
   if (response.status === 404) return NOT_AVAILABLE;
   if (!response.ok) throw new Error(`La API de fichas respondió ${String(response.status)}`);
 
-  const body = (await response.json()) as { card?: unknown; updatedAt?: unknown };
-  const parsed = publicProjectionSchema.safeParse(body.card);
+  const body = (await response.json()) as {
+    status?: unknown;
+    card?: unknown;
+    updatedAt?: unknown;
+  };
+
+  if (body.status === 'unclaimed') {
+    return { status: 'unclaimed' };
+  }
+
+  const parsed = emergencyCardSchema.safeParse(body.card);
   if (!parsed.success || typeof body.updatedAt !== 'string') return NOT_AVAILABLE;
 
-  return { status: 'ok', card: parsed.data, updatedAt: body.updatedAt };
+  return { status: 'active', card: parsed.data, updatedAt: body.updatedAt };
 };
 
 /**
- * Foto pública de la ficha (JPEG), o null si no existe, es privada o la ficha no está
+ * Foto pública de la ficha (JPEG), o null si no existe, no hay foto o la ficha no está
  * disponible. La Edge Function la sirve sin exponer dónde está guardada.
  */
 export const getPublicCardPhoto = async (

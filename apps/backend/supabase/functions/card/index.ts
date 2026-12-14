@@ -1,6 +1,6 @@
 // Edge Function (Deno): conecta el handler puro con Supabase.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
-import { createCardHandler, RATE_LIMIT } from './handler.ts';
+import { createCardHandler, RATE_LIMIT, type PublicCard } from './handler.ts';
 
 const url = Deno.env.get('SUPABASE_URL');
 const serviceKey = Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -8,15 +8,30 @@ if (!url || !serviceKey) throw new Error('Faltan SUPABASE_URL o la clave de serv
 
 const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
 
+interface CardRow {
+  status: 'unclaimed' | 'active';
+  payload: Record<string, unknown> | null;
+  updated_at: string;
+  owner: string | null;
+}
+
 Deno.serve(
   createCardHandler({
     trustedProxySecret: Deno.env.get('CARD_PROXY_SECRET'),
-    fetchCard: async (cardId) => {
+    fetchCard: async (cardId): Promise<PublicCard | null> => {
       const { data, error } = await supabase
         .rpc('get_public_card', { p_card_id: cardId })
-        .maybeSingle<{ payload: Record<string, unknown>; updated_at: string; owner: string }>();
+        .maybeSingle<CardRow>();
       if (error) throw error;
-      return data ? { payload: data.payload, updatedAt: data.updated_at, owner: data.owner } : null;
+      if (!data) return null;
+      if (data.status === 'unclaimed') return { status: 'unclaimed' };
+      if (!data.payload || !data.owner) return null;
+      return {
+        status: 'active',
+        payload: data.payload,
+        updatedAt: data.updated_at,
+        owner: data.owner,
+      };
     },
     downloadPhoto: async (owner) => {
       const { data, error } = await supabase.storage
