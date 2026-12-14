@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start -p 3000",
     "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test src/lib/privacy-policy.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { getPublicCard } from '@/lib/card-api';
@@ -141,6 +142,9 @@ export default async function EmergencyCardPage({ params }: { params: Promise<{ 
         <p data-testid="disclaimer">
           Información cargada por el titular. No reemplaza la evaluación médica profesional. Ante
           una emergencia llamá al 107 (SAME) o al 911.
+        </p>
+        <p className="footer-links">
+          <Link href="/privacidad">Política de privacidad</Link>
         </p>
       </footer>
     </main>

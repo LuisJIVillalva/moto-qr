@@ -2,46 +2,45 @@
 
 ## Why
 
-MotoQR está en producción y guarda en la nube datos de salud, que la Ley 25.326 considera **datos sensibles**. Antes de compartir la app con otras personas hace falta una política de privacidad pública y fácil de encontrar. Tiene que explicar qué datos se guardan, dónde, para qué y cómo ejercer los derechos. Hoy solo existe el aviso de consentimiento dentro de la app: no hay un texto completo ni nada que pueda leer quien escanea el QR.
+MotoQR guarda en la nube datos de salud, que la Ley 25.326 considera **datos sensibles**, y además requerirá una URL pública de política de privacidad para configurar Google Login en la nueva experiencia web/PWA (`pregenerated-qr-pwa`). Antes de vender stickers o compartir la plataforma con otras personas hace falta una política de privacidad pública y fácil de encontrar que explique en lenguaje simple qué datos se guardan, dónde, para qué y cómo ejercer los derechos.
 
 ## What Changes
 
-- **Nueva página `/privacidad`** en la ficha web (`apps/web`), en español y con el estilo oscuro deportivo, sin login y accesible desde cualquier navegador. Cubre en lenguaje simple:
+- **Nueva página `/privacidad`** en la web (`apps/web`), en español y con el estilo oscuro deportivo, sin login y accesible desde cualquier navegador. Cubre en lenguaje simple:
   - Quién es el responsable y cómo contactarlo (datos a completar por el usuario).
   - Qué datos se tratan y dónde:
-    - La ficha completa, cifrada, solo en el celular.
-    - La proyección pública y la foto, si es pública, en Supabase (AWS São Paulo, Brasil).
-    - La ficha web, servida por Vercel.
+    - Los datos médicos de emergencia y la foto opcional que el titular decide cargar para mostrar al escanear su QR, en Supabase (AWS São Paulo, Brasil).
+    - El correo electrónico de Google usado únicamente para autenticar al titular y permitirle editar su ficha, reemplazar su sticker o borrar sus datos (nunca visible al escanear el QR).
+    - La aplicación web / PWA, servida por Vercel.
     - Un hash de la IP para limitar pedidos (no la IP).
   - Finalidad, base legal (consentimiento expreso para datos sensibles) y transferencia internacional.
-  - Plazos de conservación.
-  - Derechos de acceso, rectificación y supresión: editar la ficha, regenerar el link y "Borrar todo".
+  - Plazos de conservación y revocación del QR.
+  - Derechos de acceso, rectificación y supresión: editar la ficha desde `/mi-ficha`, reemplazar el sticker o usar "Borrar todos mis datos" para eliminar la ficha y la foto y revocar el QR.
   - La AAIP como autoridad de control.
-- **Enlace desde la app**: la pantalla de consentimiento enlaza a la política. Sube la versión del consentimiento, así que quien ya aceptó lo vuelve a ver una vez.
-- **Enlace desde la ficha pública**: el pie de cada ficha enlaza a la política.
+- **Enlace desde la ficha pública y desde la web:** el pie de cada ficha (`/e/[id]`) y la página de ficha no disponible enlazan a `/privacidad` (el flujo de activación web de `pregenerated-qr-pwa` reutiliza esta misma ruta `/privacidad` en su pantalla de consentimiento).
 - La página indica que es un **borrador que debe revisar un abogado** hasta que el usuario lo confirme.
 
 ### Fuera de alcance
 
 - Revisión legal: la hace un abogado, no el asistente.
 - Registro de la base de datos ante la AAIP (trámite del responsable).
-- Versión en otros idiomas, política para iOS o tiendas de apps, y aviso de cookies: la ficha no usa cookies ni analítica.
-- Cambios en qué datos se guardan: la política describe lo que ya existe.
+- Versión en otros idiomas o tiendas de apps (se retira `apps/mobile` y la app pasa a ser web/PWA).
+- Banner de cookies publicitarias o analítica: MotoQR no usa analítica ni cookies de seguimiento (en `/privacidad` y en la lectura pública de `/e/[id]` no se fijan cookies; el inicio de sesión del titular usa únicamente cookies técnicas de sesión).
+- Cambios en la base de datos o en Google Login (se implementan en `pregenerated-qr-pwa`).
 
 ### Impacto en privacidad
 
-No se agrega ningún dato médico nuevo ni se cambia dónde se guardan. La página no tiene cookies, formularios ni analítica, y no carga datos del visitante. La mejora es de transparencia: el titular y quien escanea saben qué se hace con los datos.
+No se agrega ningún dato médico nuevo ni se modifica el backend. La página `/privacidad` no tiene cookies, formularios ni analítica, y no recolecta datos del visitante. La mejora es de transparencia: el titular y quien escanea saben exactamente qué se hace con los datos médicos y el email de autenticación.
 
 ## Capabilities
 
 ### New Capabilities
-- `privacy-policy`: página pública de política de privacidad y su enlace desde la app y desde la ficha.
+- `privacy-policy`: página pública de política de privacidad en `/privacidad` y su enlace desde las fichas públicas y la pantalla de consentimiento web.
 
 ### Modified Capabilities
-<!-- Ninguna: el consentimiento (emergency-profile) y la ficha (public-emergency-card) mantienen sus requisitos; el enlace a la política se especifica en privacy-policy. -->
+<!-- Ninguna: la ficha (public-emergency-card) y el perfil (emergency-profile) mantienen sus propios requisitos; el contenido y enlace de la política se especifican en privacy-policy. -->
 
 ## Impact
 
-- `apps/web`: nueva ruta `/privacidad` (estática), enlace en el pie de `/e/[id]`, tests E2E de Playwright.
-- `apps/mobile`: enlace en la pantalla de consentimiento (abre la URL con `EXPO_PUBLIC_CARD_BASE_URL`), `CONSENT_VERSION` sube a 3, textos en `src/i18n/es.ts` y tests.
-- Requiere un APK nuevo de EAS para que la app muestre el enlace; la web se despliega sola con el merge a `main`.
+- `apps/web`: nueva ruta `/privacidad` (estática, indexable y con caché pública), enlace en el pie de `/e/[id]` y `not-found.tsx`, tests unitarios de contenido y tests E2E de Playwright.
+- Despliegue inmediato con el merge a `main` en Vercel (sin builds móviles), desbloqueando la configuración de la pantalla de consentimiento de Google OAuth para `pregenerated-qr-pwa`.
