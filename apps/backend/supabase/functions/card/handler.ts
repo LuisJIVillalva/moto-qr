@@ -1,5 +1,5 @@
 /**
- * Lectura pública de la ficha de emergencia: GET /card/<id>.
+ * Lectura pública de la ficha de emergencia: GET /card/<id> y GET /card/<id>/photo.
  *
  * Lógica pura (sin APIs de Deno) para poder testearla con Jest. `index.ts` la conecta
  * con Supabase y con Deno.serve.
@@ -10,15 +10,18 @@ export const CARD_ID_PATTERN = /^[0-9A-Za-z]{22}$/;
 
 export const RATE_LIMIT = { maxRequests: 30, windowSeconds: 60 } as const;
 
-export interface PublicCard {
-  payload: Record<string, unknown>;
-  updatedAt: string;
-  /** Dueño de la ficha: solo se usa en el servidor para firmar la foto; nunca se devuelve. */
-  owner: string;
-}
+export type PublicCard =
+  | { status: 'unclaimed' }
+  | {
+      status: 'active';
+      payload: Record<string, unknown>;
+      updatedAt: string;
+      /** Dueño de la ficha: solo se usa en el servidor para descargar la foto; nunca se devuelve. */
+      owner: string;
+    };
 
 export interface CardHandlerDeps {
-  /** Devuelve la ficha activa o null si no existe o está revocada (indistinguible a propósito). */
+  /** Devuelve el QR (unclaimed o active), o null si no existe o está revocado (indistinguible). */
   fetchCard: (cardId: string) => Promise<PublicCard | null>;
   /** Registra un pedido para la clave y devuelve true si sigue dentro del límite. */
   hitRateLimit: (key: string) => Promise<boolean>;
@@ -67,7 +70,6 @@ const safeEqual = (a: string, b: string): boolean => {
  * IP del visitante.
  * 1. Si el pedido viene del servidor de la ficha web (secreto válido), la IP que reenvía.
  * 2. Si no, la cabecera del CDN (`cf-connecting-ip`) o la primera de `x-forwarded-for`.
- * Ver design.md: el rate limiting es básico.
  */
 export const clientIp = (headers: Headers, trustedProxySecret?: string): string => {
   const secret = headers.get(PROXY_HEADERS.secret);
@@ -92,7 +94,7 @@ export const hashKey = async (value: string): Promise<string> => {
 export const cardIdFromPath = (pathname: string): string | undefined =>
   parseCardPath(pathname).cardId;
 
-/** Rutas: `/card/<id>` (ficha) y `/card/<id>/photo` (foto pública). */
+/** Rutas: `/card/<id>` (ficha o estado unclaimed) y `/card/<id>/photo` (foto del titular). */
 export const parseCardPath = (
   pathname: string,
 ): { cardId: string | undefined; resource: 'card' | 'photo' | 'unknown' } => {
@@ -143,13 +145,19 @@ export const createCardHandler =
       if (card === null) return notAvailable();
 
       if (resource === 'photo') {
-        // Solo si el dueño publicó la foto (hasPhoto). Si no, la misma respuesta genérica.
-        if (card.payload.hasPhoto !== true || !downloadPhoto) return notAvailable();
+        // Solo si la ficha está activa y tiene foto. Si no, la misma respuesta genérica.
+        if (card.status !== 'active' || card.payload.hasPhoto !== true || !downloadPhoto) {
+          return notAvailable();
+        }
         const bytes = await downloadPhoto(card.owner);
         return bytes ? photoResponse(bytes) : notAvailable();
       }
 
-      return json(200, { card: card.payload, updatedAt: card.updatedAt });
+      if (card.status === 'unclaimed') {
+        return json(200, { status: 'unclaimed' });
+      }
+
+      return json(200, { status: 'active', card: card.payload, updatedAt: card.updatedAt });
     } catch {
       // Sin detalles ni logs con datos: la ficha puede contener información médica.
       return json(500, { error: 'internal_error' });
