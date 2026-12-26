@@ -12,16 +12,22 @@ import {
 } from './handler';
 
 const VALID_ID = '3fK9xQ2LmP7vR1tZ8bN4cD';
+const UNCLAIMED_ID = '9zK2xQ7LmP1vR8tZ3bN4cE';
 const OWNER = '11111111-2222-3333-4444-555555555555';
-const card: PublicCard = {
-  payload: { bloodType: 'O+', contacts: [] },
-  updatedAt: '2026-11-30T12:00:00.000Z',
+const card: Extract<PublicCard, { status: 'active' }> = {
+  status: 'active',
+  payload: { displayName: 'Juan Pérez', bloodType: 'O+', contacts: [] },
+  updatedAt: '2026-12-14T12:00:00.000Z',
   owner: OWNER,
 };
 
 const setup = (overrides: Partial<CardHandlerDeps> = {}) => {
   const deps: CardHandlerDeps = {
-    fetchCard: jest.fn((id: string) => Promise.resolve(id === VALID_ID ? card : null)),
+    fetchCard: jest.fn((id: string) => {
+      if (id === VALID_ID) return Promise.resolve(card);
+      if (id === UNCLAIMED_ID) return Promise.resolve({ status: 'unclaimed' });
+      return Promise.resolve(null);
+    }),
     hitRateLimit: jest.fn(() => Promise.resolve(true)),
     ...overrides,
   };
@@ -38,12 +44,26 @@ const snapshot = async (response: Response) => ({
 });
 
 describe('createCardHandler', () => {
-  it('devuelve la ficha activa con sus cabeceras de privacidad', async () => {
+  it('devuelve la ficha activa con status active y sus cabeceras de privacidad', async () => {
     const { handler } = setup();
     const response = await handler(get(`/card/${VALID_ID}`));
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ card: card.payload, updatedAt: card.updatedAt });
+    expect(await response.json()).toEqual({
+      status: 'active',
+      card: card.payload,
+      updatedAt: card.updatedAt,
+    });
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('devuelve status unclaimed sin datos ni dueño para un QR sin activar', async () => {
+    const { handler } = setup();
+    const response = await handler(get(`/card/${UNCLAIMED_ID}`));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: 'unclaimed' });
     expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
     expect(response.headers.get('cache-control')).toBe('no-store');
   });
@@ -110,7 +130,7 @@ describe('foto de la ficha: GET /card/<id>/photo', () => {
   const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
   const withPhoto: PublicCard = { ...card, payload: { ...card.payload, hasPhoto: true } };
 
-  it('con foto pública devuelve la imagen JPEG sin caché', async () => {
+  it('con foto cargada devuelve la imagen JPEG sin caché', async () => {
     const downloadPhoto = jest.fn(() => Promise.resolve(JPEG));
     const { handler } = setup({ fetchCard: () => Promise.resolve(withPhoto), downloadPhoto });
 
@@ -129,13 +149,15 @@ describe('foto de la ficha: GET /card/<id>/photo', () => {
     expect(text).not.toContain('storage');
   });
 
-  it('sin hasPhoto responde lo mismo que una ficha inexistente', async () => {
+  it('en QR sin activar o sin hasPhoto responde lo mismo que una ficha inexistente', async () => {
     const downloadPhoto = jest.fn(() => Promise.resolve(JPEG));
     const { handler } = setup({ downloadPhoto });
 
     const photo = await snapshot(await handler(get(`/card/${VALID_ID}/photo`)));
+    const unclaimedPhoto = await snapshot(await handler(get(`/card/${UNCLAIMED_ID}/photo`)));
     const missing = await snapshot(await handler(get('/card/AAAAAAAAAAAAAAAAAAAAAA')));
     expect(photo).toEqual(missing);
+    expect(unclaimedPhoto).toEqual(missing);
     expect(downloadPhoto).not.toHaveBeenCalled();
   });
 

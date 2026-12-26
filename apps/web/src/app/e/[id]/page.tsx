@@ -3,8 +3,13 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { EmergencyCardForm } from '@/components/EmergencyCardForm';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
+import { LoadError } from '@/components/LoadError';
+import { ReplaceStickerCard } from '@/components/ReplaceStickerCard';
 import { getPublicCard } from '@/lib/card-api';
 import { bloodTypeLabel, formatBirthDate, formatDateTime, organDonorLabel } from '@/lib/format';
+import { createServerSupabaseClient, getAuthenticatedUser } from '@/lib/supabase/server';
 
 // Siempre se lee la ficha actualizada: nada de caché.
 export const dynamic = 'force-dynamic';
@@ -24,6 +29,61 @@ export default async function EmergencyCardPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const result = await getPublicCard(id, await visitorIp());
   if (result.status === 'not_available') notFound();
+
+  if (result.status === 'unclaimed') {
+    const user = await getAuthenticatedUser();
+    let existingActiveId: string | null = null;
+    let lookupFailed = false;
+
+    if (user) {
+      const supabase = await createServerSupabaseClient();
+      if (supabase) {
+        const { data, error } = await supabase
+          .from('public_cards')
+          .select('card_id')
+          .eq('owner', user.id)
+          .eq('status', 'active')
+          .maybeSingle<{ card_id: string }>();
+        lookupFailed = error !== null;
+        existingActiveId = data?.card_id ?? null;
+      }
+    }
+
+    return (
+      <main data-testid="unclaimed-activation">
+        <header className="policy-header">
+          <p className="policy-brand">MotoQR</p>
+          <h1>Activá tu sticker MotoQR</h1>
+        </header>
+
+        {!user ? (
+          <section className="card-panel">
+            <p>
+              Este código MotoQR está listo para activar. Iniciá sesión con tu cuenta de Google para
+              cargar tu ficha médica de emergencia y poder editarla cuando lo necesites.
+            </p>
+            <GoogleSignInButton nextPath={`/e/${id}`} />
+          </section>
+        ) : lookupFailed ? (
+          <LoadError message="No pudimos verificar si ya tenés un MotoQR activo." />
+        ) : existingActiveId ? (
+          <ReplaceStickerCard newCardId={id} currentCardId={existingActiveId} />
+        ) : (
+          <EmergencyCardForm mode="claim" cardId={id} userId={user.id} />
+        )}
+
+        <footer>
+          <p>
+            MotoQR no reemplaza la evaluación médica profesional. Ante una emergencia llamá al 107
+            (SAME) o al 911.
+          </p>
+          <p className="footer-links">
+            <Link href="/privacidad">Política de privacidad</Link>
+          </p>
+        </footer>
+      </main>
+    );
+  }
 
   const { card, updatedAt } = result;
   const allergies = list(card.allergies);
@@ -58,10 +118,10 @@ export default async function EmergencyCardPage({ params }: { params: Promise<{ 
               </dd>
             </>
           )}
-          {card.allergies !== undefined && (
+          {allergies !== undefined && (
             <>
               <dt>Alergias</dt>
-              <dd data-testid="allergies">{allergies ?? 'No registradas'}</dd>
+              <dd data-testid="allergies">{allergies}</dd>
             </>
           )}
           {conditions !== undefined && (
@@ -145,6 +205,10 @@ export default async function EmergencyCardPage({ params }: { params: Promise<{ 
         </p>
         <p className="footer-links">
           <Link href="/privacidad">Política de privacidad</Link>
+          <span aria-hidden="true"> · </span>
+          <Link href="/mi-ficha" data-testid="owner-edit-link">
+            ¿Sos el titular? Editar mi ficha
+          </Link>
         </p>
       </footer>
     </main>

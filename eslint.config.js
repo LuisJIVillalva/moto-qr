@@ -11,8 +11,8 @@ export default tseslint.config(
       '**/dist/**',
       '**/build/**',
       '**/coverage/**',
-      '**/.expo/**',
       '**/.next/**',
+      'apps/web/public/sw.js',
       '.agents/**',
       '.claude/**',
       // Corre en Deno (Deno.serve, imports npm:); su lógica está en handler.ts, que sí se analiza.

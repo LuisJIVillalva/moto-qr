@@ -23,11 +23,15 @@ createServer((req, res) => {
   if (photo !== undefined) return send(res, 404, { error: 'card_not_available' });
 
   const id = pathname.match(/^\/card\/([^/]+)$/)?.[1];
+  if (id === fixtures.unclaimedId) {
+    return send(res, 200, { status: 'unclaimed' });
+  }
   if (id === fixtures.activeId) {
-    return send(res, 200, { card: fixtures.card, updatedAt: fixtures.updatedAt });
+    return send(res, 200, { status: 'active', card: fixtures.card, updatedAt: fixtures.updatedAt });
   }
   if (id === fixtures.photoId) {
     return send(res, 200, {
+      status: 'active',
       card: { ...fixtures.card, hasPhoto: true },
       updatedAt: fixtures.updatedAt,
     });

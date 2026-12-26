@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from 'next';
 import { Barlow_Condensed } from 'next/font/google';
 import type { ReactNode } from 'react';
 
+import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar';
+
 import './globals.css';
 
 /** Tipografía condensada de la identidad visual: se descarga al compilar y se sirve desde el sitio. */
@@ -13,7 +15,7 @@ const display = Barlow_Condensed({
   display: 'swap',
 });
 
-/** Variables CSS generadas desde la paleta compartida con la app (spec visual-identity). */
+/** Variables CSS generadas desde la paleta compartida (spec visual-identity). */
 const themeCss = `:root {
   --bg: ${palette.background};
   --surface: ${palette.surface};
@@ -34,7 +36,20 @@ const themeCss = `:root {
 export const metadata: Metadata = {
   title: 'MotoQR',
   description: 'Ficha médica de emergencia para motociclistas.',
-  // Ninguna página de MotoQR debe aparecer en buscadores.
+  applicationName: 'MotoQR',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'MotoQR',
+  },
+  icons: {
+    icon: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  // Por defecto ninguna página privada aparece en buscadores (/privacidad lo sobreescribe).
   robots: { index: false, follow: false },
 };
 
@@ -51,7 +66,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <style>{themeCss}</style>
       </head>
-      <body>{children}</body>
+      <body>
+        <ServiceWorkerRegistrar />
+        {children}
+      </body>
     </html>
   );
 }

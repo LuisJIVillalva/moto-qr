@@ -46,7 +46,7 @@ export const PRIVACY_CONTROLLER: PrivacyController = {
 export const PRIVACY_REVIEWED = false;
 
 /** Fecha ISO de última actualización del texto de la política. */
-export const PRIVACY_UPDATED_AT = '2026-12-07';
+export const PRIVACY_UPDATED_AT = '2026-12-26';
 
 export const REQUIRED_SECTION_IDS: readonly PrivacySectionId[] = [
   'responsable',
@@ -129,6 +129,7 @@ export const buildPrivacySections = (
       paragraphs: [
         'Conservamos tu ficha médica y tu foto mientras mantengas activo tu código QR para que siga funcionando ante una emergencia.',
         'Cuando borrás todos tus datos o reemplazás tu sticker, el payload médico y la foto del QR revocado se eliminan de inmediato del servidor y el enlace anterior deja de mostrar información para siempre.',
+        'Al borrar todos tus datos también eliminamos tu cuenta de MotoQR, incluido tu correo de Google. Del sticker queda solo su código revocado, sin ningún vínculo con vos.',
       ],
     },
     {
@@ -140,7 +141,7 @@ export const buildPrivacySections = (
       bullets: [
         'Editar o quitar datos y foto: ingresá a /mi-ficha con tu cuenta de Google para actualizar cualquier campo, dejar vacíos los opcionales o quitar tu foto.',
         'Reemplazar tu sticker: si perdés o cambiás el casco y comprás un MotoQR nuevo, podés vincularlo desde tu cuenta revocando permanentemente el anterior.',
-        'Borrar todos mis datos: desde /mi-ficha podés usar "Borrar todos mis datos" para eliminar inmediatamente tu ficha médica y tu foto del servidor y revocar el QR.',
+        'Borrar todos mis datos: desde /mi-ficha podés usar "Borrar todos mis datos" para eliminar inmediatamente tu ficha médica, tu foto y tu cuenta, y revocar el QR.',
         `También podés ejercer estos derechos escribiendo a ${email}.`,
       ],
     },

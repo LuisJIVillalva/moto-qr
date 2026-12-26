@@ -16,6 +16,12 @@ export const formatDateTime = (iso: string): string =>
     timeZone: TIME_ZONE,
   }).format(new Date(iso));
 
+/** Fecha ISO (AAAA-MM-DD) formateada como DD/MM/AAAA sin edad. */
+export const formatIsoDate = (isoDate: string): string => {
+  const [year, month, day] = isoDate.split('-');
+  return `${day ?? ''}/${month ?? ''}/${year ?? ''}`;
+};
+
 /** Edad en años a partir de una fecha AAAA-MM-DD. */
 export const ageFrom = (birthDate: string, now: Date = new Date()): number => {
   const [year, month, day] = birthDate.split('-').map(Number) as [number, number, number];
@@ -26,7 +32,5 @@ export const ageFrom = (birthDate: string, now: Date = new Date()): number => {
   return age;
 };
 
-export const formatBirthDate = (birthDate: string): string => {
-  const [year, month, day] = birthDate.split('-');
-  return `${day ?? ''}/${month ?? ''}/${year ?? ''} (${String(ageFrom(birthDate))} años)`;
-};
+export const formatBirthDate = (birthDate: string): string =>
+  `${formatIsoDate(birthDate)} (${String(ageFrom(birthDate))} años)`;

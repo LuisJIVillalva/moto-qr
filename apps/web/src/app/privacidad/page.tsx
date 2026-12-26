@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { formatBirthDate } from '@/lib/format';
+import { formatIsoDate } from '@/lib/format';
 import { buildPrivacySections, isPrivacyDraft, PRIVACY_UPDATED_AT } from '@/lib/privacy-policy';
 
 export const dynamic = 'force-static';
@@ -22,7 +22,7 @@ export default function PrivacyPolicyPage() {
         <p className="policy-brand">MotoQR</p>
         <h1>Política de privacidad</h1>
         <p className="policy-meta" data-testid="policy-updated-at">
-          Última actualización: {formatBirthDate(PRIVACY_UPDATED_AT)}
+          Última actualización: {formatIsoDate(PRIVACY_UPDATED_AT)}
         </p>
       </header>
 

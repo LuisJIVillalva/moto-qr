@@ -1,133 +1,178 @@
 /**
- * Tarea 3.1: Row Level Security de public_cards.
- * El dueño escribe solo su fila; nadie más puede leerla, escribirla ni listarla.
+ * Tarea 2.1: Row Level Security y RPCs controladas sobre public_cards y private.admin_users.
+ * Nadie puede inventar card_ids ni modificar fichas ajenas; solo se activan QRs pre-emitidos.
  */
-import { anonClient, newCardId, newUser, sampleProjection } from './helpers';
+import {
+  anonClient,
+  defaultConsentVersion,
+  issueUnclaimedCard,
+  newCardId,
+  newUser,
+  sampleCard,
+} from './helpers';
 
-describe('public_cards: RLS', () => {
-  it('el dueño publica y lee su propia ficha', async () => {
+describe('public_cards: RLS y RPCs del titular', () => {
+  it('el dueño reclama un QR pre-generado y lee su propia ficha', async () => {
     const owner = await newUser();
-    const cardId = newCardId();
+    const cardId = await issueUnclaimedCard();
 
-    const { error } = await owner.client.rpc('publish_card', {
+    const { error } = await owner.client.rpc('claim_card', {
       p_card_id: cardId,
-      p_payload: sampleProjection(),
+      p_payload: sampleCard(),
+      p_consent_version: defaultConsentVersion,
     });
     expect(error).toBeNull();
 
-    const { data } = await owner.client.from('public_cards').select('card_id, owner, payload');
-    expect(data).toEqual([{ card_id: cardId, owner: owner.userId, payload: sampleProjection() }]);
+    const { data } = await owner.client
+      .from('public_cards')
+      .select('card_id, owner, status, payload, consent_version');
+    expect(data).toEqual([
+      {
+        card_id: cardId,
+        owner: owner.userId,
+        status: 'active',
+        payload: sampleCard(),
+        consent_version: defaultConsentVersion,
+      },
+    ]);
   });
 
-  it('otro usuario no puede leer, sobrescribir, modificar ni borrar la ficha ajena', async () => {
+  it('rechaza escrituras directas e intentos de reclamar un card_id no emitido', async () => {
+    const user = await newUser();
+    const arbitraryId = newCardId();
+
+    const directInsert = await user.client.from('public_cards').insert({
+      card_id: arbitraryId,
+      owner: user.userId,
+      status: 'active',
+      payload: sampleCard(),
+    });
+    expect(directInsert.error).not.toBeNull();
+
+    const claimUnissued = await user.client.rpc('claim_card', {
+      p_card_id: arbitraryId,
+      p_payload: sampleCard(),
+      p_consent_version: defaultConsentVersion,
+    });
+    expect(claimUnissued.error).not.toBeNull();
+  });
+
+  it('otro usuario no puede leer, reclamar, modificar ni borrar la ficha ajena', async () => {
     const owner = await newUser();
     const intruder = await newUser();
-    const cardId = newCardId();
-    await owner.client.rpc('publish_card', { p_card_id: cardId, p_payload: sampleProjection() });
+    const cardId = await issueUnclaimedCard();
+    await owner.client.rpc('claim_card', {
+      p_card_id: cardId,
+      p_payload: sampleCard(),
+      p_consent_version: defaultConsentVersion,
+    });
 
     const read = await intruder.client.from('public_cards').select('*').eq('card_id', cardId);
     expect(read.data).toEqual([]);
 
-    const overwrite = await intruder.client.rpc('publish_card', {
+    const hijack = await intruder.client.rpc('claim_card', {
       p_card_id: cardId,
-      p_payload: sampleProjection('A-'),
+      p_payload: sampleCard('A-'),
+      p_consent_version: defaultConsentVersion,
     });
-    expect(overwrite.error).not.toBeNull();
+    expect(hijack.error).not.toBeNull();
 
     const update = await intruder.client
       .from('public_cards')
       .update({ payload: { hackeado: true } })
       .eq('card_id', cardId)
       .select();
-    expect(update.data ?? []).toEqual([]);
+    expect(update.error).not.toBeNull();
 
     const remove = await intruder.client
       .from('public_cards')
       .delete()
       .eq('card_id', cardId)
       .select();
-    expect(remove.data ?? []).toEqual([]);
+    expect(remove.error).not.toBeNull();
 
     // La ficha del dueño sigue intacta.
     const { data } = await owner.client
       .from('public_cards')
       .select('payload')
       .eq('card_id', cardId);
-    expect(data).toEqual([{ payload: sampleProjection() }]);
+    expect(data).toEqual([{ payload: sampleCard() }]);
   });
 
-  it('un usuario solo ve sus propias filas al listar la tabla', async () => {
-    const a = await newUser();
-    const b = await newUser();
-    await a.client.rpc('publish_card', { p_card_id: newCardId(), p_payload: sampleProjection() });
-    await b.client.rpc('publish_card', { p_card_id: newCardId(), p_payload: sampleProjection() });
-
-    const { data } = await b.client.from('public_cards').select('owner');
-    expect(data?.map((row: { owner: string }) => row.owner)).toEqual([b.userId]);
-  });
-
-  it('sin sesión no se puede leer la tabla ni publicar', async () => {
+  it('sin sesión no se puede leer la tabla ni llamar RPCs de titular', async () => {
     const anon = anonClient();
-    const read = await anon.from('public_cards').select('*');
-    expect(read.error).not.toBeNull();
+    const cardId = await issueUnclaimedCard();
 
-    const publish = await anon.rpc('publish_card', {
-      p_card_id: newCardId(),
-      p_payload: sampleProjection(),
-    });
-    expect(publish.error).not.toBeNull();
+    expect((await anon.from('public_cards').select('*')).error).not.toBeNull();
+    expect(
+      (
+        await anon.rpc('claim_card', {
+          p_card_id: cardId,
+          p_payload: sampleCard(),
+          p_consent_version: defaultConsentVersion,
+        })
+      ).error,
+    ).not.toBeNull();
   });
 
-  it('los usuarios no pueden llamar a las funciones internas de lectura pública ni de rate limit', async () => {
+  it('los usuarios comunes no pueden llamar a RPCs de lectura pública ni de lotes/admin', async () => {
     const user = await newUser();
-    const read = await user.client.rpc('get_public_card', { p_card_id: newCardId() });
-    expect(read.error).not.toBeNull();
-
-    const limit = await user.client.rpc('hit_rate_limit', {
-      p_key: 'x',
-      p_limit: 1000,
-      p_window_seconds: 60,
-    });
-    expect(limit.error).not.toBeNull();
+    expect(
+      (await user.client.rpc('get_public_card', { p_card_id: newCardId() })).error,
+    ).not.toBeNull();
+    expect((await user.client.rpc('is_admin_email', { p_email: user.email })).error).not.toBeNull();
+    expect(
+      (
+        await user.client.rpc('create_qr_batch', {
+          p_batch: 'lote-intruso',
+          p_card_ids: [newCardId()],
+        })
+      ).error,
+    ).not.toBeNull();
+    expect((await user.client.rpc('list_qr_batches')).error).not.toBeNull();
+    expect((await user.client.rpc('get_batch_cards', { p_batch: 'lote-01' })).error).not.toBeNull();
   });
 
-  describe('validaciones del servidor', () => {
-    it.each([
-      ['un id con formato inválido', 'no-es-un-id', sampleProjection()],
-      ['un payload que no es un objeto', newCardId(), ['lista']],
-      ['un payload de más de 8 KB', newCardId(), { relleno: 'x'.repeat(9000) }],
-    ])('rechaza %s', async (_caso, cardId, payload) => {
-      const user = await newUser();
-      const { error } = await user.client.rpc('publish_card', {
-        p_card_id: cardId,
-        p_payload: payload,
-      });
-      expect(error).not.toBeNull();
-    });
+  it('permite un solo QR activo por cuenta y rechaza payloads o consentimientos inválidos', async () => {
+    const user = await newUser();
+    const firstId = await issueUnclaimedCard();
+    const secondId = await issueUnclaimedCard();
 
-    it('permite un solo link activo por usuario', async () => {
-      const user = await newUser();
-      await user.client.rpc('publish_card', {
-        p_card_id: newCardId(),
-        p_payload: sampleProjection(),
-      });
-      const second = await user.client.rpc('publish_card', {
-        p_card_id: newCardId(),
-        p_payload: sampleProjection(),
-      });
-      expect(second.error).not.toBeNull();
-    });
+    expect(
+      (
+        await user.client.rpc('claim_card', {
+          p_card_id: firstId,
+          p_payload: sampleCard(),
+          p_consent_version: 0,
+        })
+      ).error,
+    ).not.toBeNull();
 
-    it('no permite cambiar el id de una ficha', async () => {
-      const user = await newUser();
-      const cardId = newCardId();
-      await user.client.rpc('publish_card', { p_card_id: cardId, p_payload: sampleProjection() });
+    expect(
+      (
+        await user.client.rpc('claim_card', {
+          p_card_id: firstId,
+          p_payload: { relleno: 'x'.repeat(9000) },
+          p_consent_version: defaultConsentVersion,
+        })
+      ).error,
+    ).not.toBeNull();
 
-      const { error } = await user.client
-        .from('public_cards')
-        .update({ card_id: newCardId() })
-        .eq('card_id', cardId);
-      expect(error).not.toBeNull();
+    expect(
+      (
+        await user.client.rpc('claim_card', {
+          p_card_id: firstId,
+          p_payload: sampleCard(),
+          p_consent_version: defaultConsentVersion,
+        })
+      ).error,
+    ).toBeNull();
+
+    const secondClaim = await user.client.rpc('claim_card', {
+      p_card_id: secondId,
+      p_payload: sampleCard(),
+      p_consent_version: defaultConsentVersion,
     });
+    expect(secondClaim.error).not.toBeNull();
   });
 });
