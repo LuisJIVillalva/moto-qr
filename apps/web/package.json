@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start -p 3000",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test src/lib/privacy-policy.test.ts src/lib/supabase/safe-next.test.ts src/lib/admin/batches-handler.test.ts src/lib/admin/batch-zip.test.ts src/lib/photo.test.ts",
+    "test": "node --test src/lib/privacy-policy.test.ts src/lib/supabase/safe-next.test.ts src/lib/admin/batches-handler.test.ts src/lib/admin/batch-zip.test.ts src/lib/photo.test.ts src/lib/list-text.test.ts src/lib/supabase/google-email.test.ts src/lib/admin/card-base-url.test.ts src/lib/account/delete-account-handler.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

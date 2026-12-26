@@ -4,6 +4,8 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 
+import { verifiedGoogleEmail } from './google-email';
+
 export const hasSupabasePublicEnv = (): boolean =>
   Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
@@ -58,14 +60,15 @@ export type AdminCheckResult =
   { ok: true; user: User; email: string } | { ok: false; status: 401 | 403 };
 
 /**
- * Verifica que exista una sesión válida y que su email esté registrado en `private.admin_users`.
+ * Verifica que exista una sesión válida, con email confirmado por Google y registrado en
+ * `private.admin_users`.
  * Cualquier eliminación de `private.admin_users` surte efecto inmediato en el próximo pedido.
  */
 export const requireAdmin = async (): Promise<AdminCheckResult> => {
   const user = await getAuthenticatedUser();
   if (!user) return { ok: false, status: 401 };
 
-  const email = user.email?.trim().toLowerCase();
+  const email = verifiedGoogleEmail(user);
   if (!email) return { ok: false, status: 403 };
 
   const service = createServiceSupabaseClient();

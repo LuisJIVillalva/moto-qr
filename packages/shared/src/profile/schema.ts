@@ -6,6 +6,8 @@ import { z } from 'zod';
 export const ProfileErrors = {
   displayNameRequired: 'profile.displayName.required',
   displayNameTooLong: 'profile.displayName.tooLong',
+  bloodTypeRequired: 'profile.bloodType.required',
+  insuranceProviderRequired: 'profile.insurance.provider.required',
   birthDateInvalid: 'profile.birthDate.invalid',
   birthDateInFuture: 'profile.birthDate.future',
   phoneInvalid: 'profile.phone.invalid',
@@ -102,26 +104,85 @@ export const emergencyContactSchema = z.object({
 });
 export type EmergencyContact = z.output<typeof emergencyContactSchema>;
 
-export const insuranceSchema = z
-  .object({
-    provider: z
-      .string()
-      .transform(normalizeText)
-      .pipe(z.string().max(80, { error: ProfileErrors.textTooLong })),
-    memberNumber: optionalText(40),
+const insuranceFields = z.object({
+  provider: z
+    .string()
+    .transform(normalizeText)
+    .pipe(z.string().max(80, { error: ProfileErrors.textTooLong })),
+  memberNumber: optionalText(40),
+});
+
+const minimizeInsurance = (
+  ins: z.output<typeof insuranceFields>,
+): { provider: string; memberNumber?: string } | undefined => {
+  if (ins.provider.length === 0) return undefined;
+  return ins.memberNumber !== undefined
+    ? { provider: ins.provider, memberNumber: ins.memberNumber }
+    : { provider: ins.provider };
+};
+
+/** Al cargar datos, un número de afiliado sin obra social es un error: no se descarta en silencio. */
+export const insuranceSchema = insuranceFields
+  .refine((ins) => ins.provider.length > 0 || ins.memberNumber === undefined, {
+    error: ProfileErrors.insuranceProviderRequired,
+    path: ['provider'],
   })
-  .transform((ins): { provider: string; memberNumber?: string } | undefined => {
-    if (ins.provider.length === 0) return undefined;
-    return ins.memberNumber !== undefined
-      ? { provider: ins.provider, memberNumber: ins.memberNumber }
-      : { provider: ins.provider };
-  });
+  .transform(minimizeInsurance);
 export type Insurance = NonNullable<z.output<typeof insuranceSchema>>;
 
 const optionalOrganDonor = z
   .enum(ORGAN_DONOR_OPTIONS)
   .transform((value) => (value === 'unspecified' ? undefined : value))
   .optional();
+
+const displayNameSchema = z
+  .string()
+  .transform(normalizeText)
+  .pipe(
+    z
+      .string()
+      .min(1, { error: ProfileErrors.displayNameRequired })
+      .max(60, { error: ProfileErrors.displayNameTooLong }),
+  );
+
+const optionalFields = {
+  birthDate: optionalBirthDate,
+  allergies: optionalList,
+  conditions: optionalList,
+  medications: optionalList,
+  organDonor: optionalOrganDonor,
+  notes: optionalText(500),
+  contacts: z
+    .array(emergencyContactSchema)
+    .max(MAX_CONTACTS, { error: ProfileErrors.contactsTooMany })
+    .default([]),
+  /** Presente solo si el titular subió una foto. La imagen vive en Storage privado. */
+  hasPhoto: z.literal(true).optional(),
+};
+
+type OptionalCardFields = Omit<EmergencyCard, 'displayName' | 'bloodType'>;
+
+/** Copia solo los campos con datos (minimización). */
+const minimizeOptionalFields = (
+  card: z.output<z.ZodObject<typeof optionalFields>> & { insurance?: Insurance | undefined },
+): OptionalCardFields => {
+  const clean: OptionalCardFields = {
+    contacts: card.contacts.map((c) =>
+      c.relationship !== undefined
+        ? { name: c.name, relationship: c.relationship, phone: c.phone }
+        : { name: c.name, phone: c.phone },
+    ),
+  };
+  if (card.birthDate !== undefined) clean.birthDate = card.birthDate;
+  if (card.allergies !== undefined) clean.allergies = card.allergies;
+  if (card.conditions !== undefined) clean.conditions = card.conditions;
+  if (card.medications !== undefined) clean.medications = card.medications;
+  if (card.insurance !== undefined) clean.insurance = card.insurance;
+  if (card.organDonor !== undefined) clean.organDonor = card.organDonor;
+  if (card.notes !== undefined) clean.notes = card.notes;
+  if (card.hasPhoto === true) clean.hasPhoto = true;
+  return clean;
+};
 
 /**
  * Ficha médica de emergencia unificada (minimización pura).
@@ -130,49 +191,33 @@ const optionalOrganDonor = z
  */
 export const emergencyCardSchema = z
   .object({
-    displayName: z
-      .string()
-      .transform(normalizeText)
-      .pipe(
-        z
-          .string()
-          .min(1, { error: ProfileErrors.displayNameRequired })
-          .max(60, { error: ProfileErrors.displayNameTooLong }),
-      ),
-    birthDate: optionalBirthDate,
-    bloodType: z.enum(BLOOD_TYPES),
-    allergies: optionalList,
-    conditions: optionalList,
-    medications: optionalList,
+    ...optionalFields,
+    displayName: displayNameSchema,
+    bloodType: z.enum(BLOOD_TYPES, { error: ProfileErrors.bloodTypeRequired }),
     insurance: insuranceSchema.optional(),
-    organDonor: optionalOrganDonor,
-    notes: optionalText(500),
-    contacts: z
-      .array(emergencyContactSchema)
-      .max(MAX_CONTACTS, { error: ProfileErrors.contactsTooMany })
-      .default([]),
-    /** Presente solo si el titular subió una foto. La imagen vive en Storage privado. */
-    hasPhoto: z.literal(true).optional(),
   })
-  .transform((card) => {
-    const clean: EmergencyCard = {
-      displayName: card.displayName,
-      bloodType: card.bloodType,
-      contacts: card.contacts.map((c) =>
-        c.relationship !== undefined
-          ? { name: c.name, relationship: c.relationship, phone: c.phone }
-          : { name: c.name, phone: c.phone },
-      ),
-    };
-    if (card.birthDate !== undefined) clean.birthDate = card.birthDate;
-    if (card.allergies !== undefined) clean.allergies = card.allergies;
-    if (card.conditions !== undefined) clean.conditions = card.conditions;
-    if (card.medications !== undefined) clean.medications = card.medications;
-    if (card.insurance !== undefined) clean.insurance = card.insurance;
-    if (card.organDonor !== undefined) clean.organDonor = card.organDonor;
-    if (card.notes !== undefined) clean.notes = card.notes;
-    if (card.hasPhoto === true) clean.hasPhoto = true;
-    return clean;
+  .transform((card): EmergencyCard => ({
+    displayName: card.displayName,
+    bloodType: card.bloodType,
+    ...minimizeOptionalFields(card),
+  }));
+
+/**
+ * Ficha ya guardada, para mostrarla. Las publicadas desde la app Android podían ocultar el
+ * nombre o el grupo sanguíneo: se muestran igual, sin esos campos.
+ */
+export const storedCardSchema = z
+  .object({
+    ...optionalFields,
+    displayName: displayNameSchema.optional(),
+    bloodType: z.enum(BLOOD_TYPES).optional(),
+    insurance: insuranceFields.transform(minimizeInsurance).optional(),
+  })
+  .transform((card): StoredCard => {
+    const stored: StoredCard = minimizeOptionalFields(card);
+    if (card.displayName !== undefined) stored.displayName = card.displayName;
+    if (card.bloodType !== undefined) stored.bloodType = card.bloodType;
+    return stored;
   });
 
 /** Datos tal como llegan del formulario web (antes de normalizar y minimizar). */
@@ -192,6 +237,10 @@ export interface EmergencyCard {
   contacts: EmergencyContact[];
   hasPhoto?: true;
 }
+
+/** Ficha guardada: puede no tener nombre o grupo sanguíneo si viene de la app Android. */
+export type StoredCard = Omit<EmergencyCard, 'displayName' | 'bloodType'> &
+  Partial<Pick<EmergencyCard, 'displayName' | 'bloodType'>>;
 
 /** Validación compartida para crear un lote de QRs desde `/admin`. */
 export const batchRequestSchema = z.object({

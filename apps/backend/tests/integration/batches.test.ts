@@ -59,6 +59,21 @@ describe('lotes de QRs y administradores (service_role)', () => {
     expect(JSON.stringify(cards.data)).not.toContain('Juan');
   });
 
+  it('dos pedidos simultáneos con el mismo nombre crean un solo lote', async () => {
+    const service = serviceClient();
+    const batch = `carrera-${newCardId().toLowerCase()}`;
+    const create = () =>
+      service.rpc('create_qr_batch', {
+        p_batch: batch,
+        p_card_ids: Array.from({ length: 50 }, newCardId),
+      });
+    const results = await Promise.all([create(), create(), create()]);
+    expect(results.filter((r) => r.error === null)).toHaveLength(1);
+
+    const cards = await service.rpc('get_batch_cards', { p_batch: batch });
+    expect(cards.data).toHaveLength(50);
+  });
+
   it('is_admin_email devuelve false para emails no registrados', async () => {
     const service = serviceClient();
     const res = await service.rpc('is_admin_email', { p_email: 'nadie@example.com' });

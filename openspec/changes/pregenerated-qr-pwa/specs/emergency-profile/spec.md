@@ -69,11 +69,11 @@ El sistema SHALL permitir cargar y editar desde la web (`/mi-ficha` y el flujo d
 - **THEN** el sistema impide guardar y muestra un mensaje junto al campo con el error
 
 ### Requirement: Borrado total de datos
-El sistema SHALL permitir al titular autenticado borrar su ficha y todos los datos asociados en el servidor desde `/mi-ficha`, revocando permanentemente su QR activo.
+El sistema SHALL permitir al titular autenticado borrar su ficha y todos los datos asociados en el servidor desde `/mi-ficha`, incluida su cuenta y su email, revocando permanentemente su QR activo. El sistema MUST NOT informar éxito si alguno de esos datos no se pudo borrar.
 
 #### Scenario: Borrado confirmado
 - **WHEN** el titular confirma "Borrar todos mis datos" en `/mi-ficha`
-- **THEN** el sistema elimina el payload médico y la foto del servidor y marca el QR como revocado
+- **THEN** el sistema elimina el payload médico, la foto y la cuenta del servidor y marca el QR como revocado, sin vínculo con el titular
 - **AND** al abrir el link del sticker anterior se muestra "ficha no disponible", sin datos y sin posibilidad de reactivarlo
 
 ### Requirement: El borrado total incluye la foto

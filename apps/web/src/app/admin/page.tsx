@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
+import { LoadError } from '@/components/LoadError';
 import type { BatchSummary } from '@/lib/admin/batches-handler';
+import { resolveCardBaseUrl } from '@/lib/admin/card-base-url';
 import { createServiceSupabaseClient, requireAdmin } from '@/lib/supabase/server';
 
 import { AdminPanelClient } from './AdminPanelClient';
@@ -71,7 +73,7 @@ export default async function AdminPage() {
     revoked: Number(row.revoked),
   }));
 
-  const cardBaseUrl = process.env.NEXT_PUBLIC_CARD_BASE_URL ?? '';
+  const cardBaseUrl = resolveCardBaseUrl(process.env.NEXT_PUBLIC_CARD_BASE_URL);
 
   return (
     <main>
@@ -79,11 +81,15 @@ export default async function AdminPage() {
         <p className="policy-brand">MotoQR · Operadores</p>
         <h1>Panel de lotes QR</h1>
       </header>
-      <AdminPanelClient
-        initialBatches={initialBatches}
-        operatorEmail={auth.email}
-        cardBaseUrl={cardBaseUrl}
-      />
+      {rpcResult.error ? (
+        <LoadError message="No pudimos cargar los lotes emitidos." />
+      ) : (
+        <AdminPanelClient
+          initialBatches={initialBatches}
+          operatorEmail={auth.email}
+          cardBaseUrl={cardBaseUrl}
+        />
+      )}
     </main>
   );
 }

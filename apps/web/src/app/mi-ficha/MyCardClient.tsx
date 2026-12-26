@@ -1,6 +1,6 @@
 'use client';
 
-import type { EmergencyCard } from '@moto-qr/shared';
+import type { StoredCard } from '@moto-qr/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -13,7 +13,7 @@ interface MyCardClientProps {
   userEmail: string;
   activeCard: {
     cardId: string;
-    card: EmergencyCard;
+    card: StoredCard;
   } | null;
 }
 
@@ -32,15 +32,15 @@ export function MyCardClient({ userId, userEmail, activeCard }: MyCardClientProp
     setDeleting(true);
     setDeleteError(null);
     try {
-      const supabase = createBrowserSupabaseClient();
-      // Borrar primero la foto del bucket privado y luego revocar el QR y limpiar el payload.
-      await supabase.storage.from('card-photos').remove([`${userId}/photo.jpg`]);
-      const { error } = await supabase.rpc('delete_my_card');
-      if (error) {
-        setDeleteError('No pudimos borrar tus datos. Intentá nuevamente.');
+      // El servidor borra la foto, la ficha y la cuenta; solo responde OK si borró todo.
+      const response = await fetch('/api/mi-ficha', { method: 'DELETE' });
+      if (!response.ok) {
+        setDeleteError('No pudimos borrar todos tus datos. Intentá nuevamente.');
         setDeleting(false);
         return;
       }
+      // La cuenta ya no existe: solo queda limpiar la sesión guardada en este navegador.
+      await createBrowserSupabaseClient().auth.signOut({ scope: 'local' });
       window.location.href = '/mi-ficha';
     } catch {
       setDeleteError('Error de conexión al borrar tus datos.');
@@ -69,8 +69,12 @@ export function MyCardClient({ userId, userEmail, activeCard }: MyCardClientProp
         <>
           <section className="vital" aria-label="Resumen de emergencia">
             <dl>
-              <dt>Grupo sanguíneo</dt>
-              <dd className="blood">{bloodTypeLabel(activeCard.card.bloodType)}</dd>
+              {activeCard.card.bloodType !== undefined && (
+                <>
+                  <dt>Grupo sanguíneo</dt>
+                  <dd className="blood">{bloodTypeLabel(activeCard.card.bloodType)}</dd>
+                </>
+              )}
               {activeCard.card.allergies && activeCard.card.allergies.length > 0 && (
                 <>
                   <dt>Alergias</dt>
@@ -95,53 +99,53 @@ export function MyCardClient({ userId, userEmail, activeCard }: MyCardClientProp
             userId={userId}
             initialCard={activeCard.card}
           />
-
-          <section className="card-panel danger-zone" aria-labelledby="danger-title">
-            <h2 id="danger-title">Borrar todos mis datos</h2>
-            <p className="muted-copy">
-              Elimina inmediatamente tu ficha médica y tu foto del servidor y revoca tu sticker
-              actual de forma permanente (no podrá volver a activarse).
-            </p>
-            {deleteError && (
-              <p className="field-error" role="alert">
-                {deleteError}
-              </p>
-            )}
-            {!confirmingDelete ? (
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={() => {
-                  setConfirmingDelete(true);
-                }}
-              >
-                Borrar todos mis datos
-              </button>
-            ) : (
-              <div className="button-row">
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  disabled={deleting}
-                  onClick={() => void handleDeleteAll()}
-                >
-                  {deleting ? 'Borrando…' : 'Confirmar borrado permanente'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  disabled={deleting}
-                  onClick={() => {
-                    setConfirmingDelete(false);
-                  }}
-                >
-                  Cancelar
-                </button>
-              </div>
-            )}
-          </section>
         </>
       )}
+
+      <section className="card-panel danger-zone" aria-labelledby="danger-title">
+        <h2 id="danger-title">Borrar todos mis datos</h2>
+        <p className="muted-copy">
+          Elimina inmediatamente tu ficha médica, tu foto y tu cuenta de MotoQR (incluido tu email).
+          Si tenés un sticker activo, queda revocado para siempre y no podrá volver a activarse.
+        </p>
+        {deleteError && (
+          <p className="field-error" role="alert">
+            {deleteError}
+          </p>
+        )}
+        {!confirmingDelete ? (
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={() => {
+              setConfirmingDelete(true);
+            }}
+          >
+            Borrar todos mis datos
+          </button>
+        ) : (
+          <div className="button-row">
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={deleting}
+              onClick={() => void handleDeleteAll()}
+            >
+              {deleting ? 'Borrando…' : 'Confirmar borrado permanente'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={deleting}
+              onClick={() => {
+                setConfirmingDelete(false);
+              }}
+            >
+              Cancelar
+            </button>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

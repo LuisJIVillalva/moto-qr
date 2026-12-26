@@ -18,6 +18,9 @@ await describe('sanitizeNextPath', async () => {
       'https://evil.example/phish',
       '//evil.example/phish',
       '/\\evil.example',
+      '/.//evil.example/phish',
+      '/x/..//evil.example/phish',
+      '/%2e//evil.example',
       'javascript:alert(1)',
       '/mi-ficha\r\nSet-Cookie: x=1',
     ]) {

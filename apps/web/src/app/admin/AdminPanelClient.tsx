@@ -11,7 +11,8 @@ import { createBrowserSupabaseClient } from '@/lib/supabase/browser';
 interface AdminPanelClientProps {
   initialBatches: BatchSummary[];
   operatorEmail: string;
-  cardBaseUrl: string;
+  /** Dominio que se imprime en los QRs, o null si no está bien configurado. */
+  cardBaseUrl: string | null;
 }
 
 const triggerDownload = (bytes: Uint8Array<ArrayBuffer>, filename: string): void => {
@@ -39,9 +40,6 @@ export function AdminPanelClient({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const effectiveBaseUrl =
-    cardBaseUrl || (typeof window !== 'undefined' ? window.location.origin : '');
-
   const refreshBatches = async () => {
     const res = await fetch('/api/admin/batches', { cache: 'no-store' });
     if (res.ok) {
@@ -52,6 +50,7 @@ export function AdminPanelClient({
 
   const handleCreate = async (event: SyntheticEvent) => {
     event.preventDefault();
+    if (cardBaseUrl === null) return;
     setError(null);
     setStatusMessage(null);
 
@@ -92,7 +91,7 @@ export function AdminPanelClient({
       const zipBytes = await buildBatchZipBytes({
         batch: created.batch,
         cardIds: created.cardIds,
-        baseUrl: effectiveBaseUrl,
+        baseUrl: cardBaseUrl,
       });
       triggerDownload(zipBytes, `${created.batch}.zip`);
       setBatchName('');
@@ -108,6 +107,7 @@ export function AdminPanelClient({
   };
 
   const handleRedownload = async (batch: string) => {
+    if (cardBaseUrl === null) return;
     setError(null);
     setStatusMessage(null);
     setDownloadingBatch(batch);
@@ -126,7 +126,7 @@ export function AdminPanelClient({
       const zipBytes = await buildBatchZipBytes({
         batch: data.batch,
         cardIds: data.cards.map((c) => c.cardId),
-        baseUrl: effectiveBaseUrl,
+        baseUrl: cardBaseUrl,
       });
       triggerDownload(zipBytes, `${data.batch}.zip`);
       setStatusMessage(`Re-descargado ${data.batch}.zip (${String(data.cards.length)} QRs).`);
@@ -158,6 +158,17 @@ export function AdminPanelClient({
           Crea códigos sin activar en Supabase y descarga un <code>.zip</code> con los archivos SVG,
           PNG (1024×1024, nivel H) y <code>manifest.csv</code> listos para imprenta.
         </p>
+        {cardBaseUrl === null ? (
+          <p className="field-error" role="alert">
+            No se pueden generar ni descargar QRs: falta configurar NEXT_PUBLIC_CARD_BASE_URL con el
+            dominio HTTPS definitivo de MotoQR.
+          </p>
+        ) : (
+          <p>
+            Los QRs van a abrir <strong>{cardBaseUrl}</strong>. Verificá que sea el dominio
+            definitivo antes de imprimir.
+          </p>
+        )}
 
         <form onSubmit={(e) => void handleCreate(e)} className="form-stack">
           <div className="field">
@@ -202,7 +213,7 @@ export function AdminPanelClient({
             </p>
           )}
 
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          <button type="submit" className="btn btn-primary" disabled={busy || cardBaseUrl === null}>
             {busy ? 'Generando lote…' : 'Generar lote y descargar .zip'}
           </button>
         </form>
@@ -229,7 +240,7 @@ export function AdminPanelClient({
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  disabled={downloadingBatch === item.batch}
+                  disabled={cardBaseUrl === null || downloadingBatch === item.batch}
                   onClick={() => void handleRedownload(item.batch)}
                 >
                   {downloadingBatch === item.batch ? 'Armando .zip…' : 'Descargar .zip'}

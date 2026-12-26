@@ -51,8 +51,8 @@ Invariantes por `CHECK`:
   - `claim_card(p_card_id text, p_payload jsonb, p_consent_version integer)`: verifica que la fila esté `unclaimed` y que el usuario no tenga ya una fila `active`; pasa la fila a `active` con `owner = auth.uid()`, `payload`, `claimed_at = now()`, `consent_version`, `consent_accepted_at = now()`.
   - `update_my_card(p_payload jsonb)`: actualiza `payload` y `updated_at` de la fila `active` del `auth.uid()`.
   - `replace_card(p_new_card_id text)`: en una única transacción, bloquea la fila `active` actual del usuario y la fila `unclaimed` destino; revoca la vieja (`status = 'revoked'`, `revoked_at = now()`, `payload = null`) y activa la nueva copiando `payload`, `consent_version` y `consent_accepted_at` (la foto en `<uid>/photo.jpg` sigue asociada al mismo `owner` sin mover archivos).
-  - `delete_my_card()`: revoca la fila `active` del usuario (`status = 'revoked'`, `revoked_at = now()`, `payload = null`); el cliente borra antes `<uid>/photo.jpg` de `card-photos`.
-- Se eliminan las RPCs viejas (`publish_card`, `rotate_card`, `delete_my_cards`).
+  - `delete_my_card()`: revoca la fila `active` del usuario (`status = 'revoked'`, `revoked_at = now()`, `payload = null`) y desvincula (`owner = null`) todas sus filas. La llama `DELETE /api/mi-ficha`, que antes borra `<uid>/photo.jpg` y después elimina la cuenta de Supabase Auth; si un paso falla, no informa éxito.
+- Se elimina `rotate_card`. `publish_card` y `delete_my_cards` quedan solo por compatibilidad con la app Android retirada: permiten editar y borrar fichas ya publicadas desde una sesión anónima, nunca crear QRs.
 
 **Alternativa descartada:** tabla separada `qr_codes` + `profiles`. Solo justificaba la complejidad extra si una cuenta tuviera múltiples stickers activos simultáneos (1 sticker activo por cuenta).
 

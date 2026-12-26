@@ -111,7 +111,9 @@ pnpm --filter @moto-qr/web test:e2e
 En Supabase Dashboard:
 
 1. Habilitar el proveedor **Google** en _Authentication → Providers_ usando las credenciales OAuth 2.0 de Google Cloud Console (callback `https://<ref>.supabase.co/auth/v1/callback`).
-2. Agregar los emails de operadores autorizados en `private.admin_users`:
+2. En _Authentication → URL Configuration_, poner como **Site URL** `https://moto-qr-phi.vercel.app` y agregar en **Redirect URLs** `https://moto-qr-phi.vercel.app/auth/callback**`. Sin esto, el login con Google no vuelve a la web.
+3. En _Authentication → Providers_, desactivar **Email** y los ingresos anónimos: solo se entra con Google. Las sesiones que ya tiene la app Android siguen sirviendo para editar o borrar sus fichas.
+4. Agregar los emails de operadores autorizados en `private.admin_users`:
    ```sql
    insert into private.admin_users (email) values ('operador@gmail.com');
    ```
@@ -124,8 +126,8 @@ Variables de entorno en Vercel (proyecto con raíz `apps/web`):
 - `CARD_PROXY_SECRET` = el mismo secreto que la Edge Function
 - `NEXT_PUBLIC_SUPABASE_URL` = `https://<ref>.supabase.co`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = clave pública anon de Supabase
-- `SUPABASE_SERVICE_ROLE_KEY` = clave de servicio (solo servidor, usada en `/admin` y `/api/admin/*`)
-- `NEXT_PUBLIC_CARD_BASE_URL` = `https://moto-qr-phi.vercel.app`
+- `SUPABASE_SERVICE_ROLE_KEY` = clave de servicio (solo servidor, usada en `/admin`, `/api/admin/*` y el borrado total de `/api/mi-ficha`)
+- `NEXT_PUBLIC_CARD_BASE_URL` = `https://moto-qr-phi.vercel.app` (dominio que se imprime en los QRs; sin un dominio HTTPS, `/admin` no genera lotes)
 
 ## Convenciones
 

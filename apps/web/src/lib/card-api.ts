@@ -1,9 +1,9 @@
 import 'server-only';
 
-import { emergencyCardSchema, isValidCardId, type EmergencyCard } from '@moto-qr/shared';
+import { isValidCardId, storedCardSchema, type StoredCard } from '@moto-qr/shared';
 
 export type CardResult =
-  | { status: 'active'; card: EmergencyCard; updatedAt: string }
+  | { status: 'active'; card: StoredCard; updatedAt: string }
   | { status: 'unclaimed' }
   | { status: 'not_available' };
 
@@ -50,7 +50,7 @@ export const getPublicCard = async (cardId: string, visitorIp?: string): Promise
     return { status: 'unclaimed' };
   }
 
-  const parsed = emergencyCardSchema.safeParse(body.card);
+  const parsed = storedCardSchema.safeParse(body.card);
   if (!parsed.success || typeof body.updatedAt !== 'string') return NOT_AVAILABLE;
 
   return { status: 'active', card: parsed.data, updatedAt: body.updatedAt };

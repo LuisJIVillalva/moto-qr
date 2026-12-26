@@ -2,7 +2,15 @@
  * Tarea 2.1: ciclo de vida unclaimed -> active -> revoked, reclamo concurrente,
  * edición (update_my_card), reemplazo atómico (replace_card) y borrado total (delete_my_card).
  */
-import { defaultConsentVersion, getCard, issueUnclaimedCard, newUser, sampleCard } from './helpers';
+import {
+  defaultConsentVersion,
+  getCard,
+  issueUnclaimedCard,
+  newCardId,
+  newUser,
+  sampleCard,
+  serviceClient,
+} from './helpers';
 
 describe('ciclo de vida del QR pre-generado', () => {
   it('reclamo concurrente sobre el mismo QR unclaimed: solo gana una cuenta', async () => {
@@ -127,5 +135,46 @@ describe('ciclo de vida del QR pre-generado', () => {
 
     expect((await getCard(ownerId)).status).toBe(404);
     expect((await getCard(otherId)).status).toBe(200);
+  });
+
+  it('el borrado total desvincula todos los QRs y permite eliminar la cuenta', async () => {
+    const owner = await newUser();
+    const oldId = await issueUnclaimedCard();
+    const activeId = await issueUnclaimedCard();
+    await owner.client.rpc('claim_card', {
+      p_card_id: oldId,
+      p_payload: sampleCard(),
+      p_consent_version: defaultConsentVersion,
+    });
+    await owner.client.rpc('replace_card', { p_new_card_id: activeId });
+
+    expect((await owner.client.rpc('delete_my_card')).error).toBeNull();
+    const remaining = await owner.client.from('public_cards').select('card_id');
+    expect(remaining.data).toEqual([]);
+
+    expect((await serviceClient().auth.admin.deleteUser(owner.userId)).error).toBeNull();
+    const other = await newUser();
+    const reclaim = await other.client.rpc('claim_card', {
+      p_card_id: activeId,
+      p_payload: sampleCard(),
+      p_consent_version: defaultConsentVersion,
+    });
+    expect(reclaim.error).not.toBeNull();
+  });
+
+  it('la app Android retirada no puede crear fichas ni editar QRs de un lote', async () => {
+    const user = await newUser();
+    const invented = await user.client.rpc('publish_card', {
+      p_card_id: newCardId(),
+      p_payload: sampleCard(),
+    });
+    expect(invented.error).not.toBeNull();
+
+    const cardId = await issueUnclaimedCard();
+    const unclaimed = await user.client.rpc('publish_card', {
+      p_card_id: cardId,
+      p_payload: sampleCard(),
+    });
+    expect(unclaimed.error).not.toBeNull();
   });
 });

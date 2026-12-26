@@ -14,6 +14,8 @@ export const sanitizeNextPath = (
   try {
     const parsed = new URL(trimmed, 'https://motoqr.local');
     if (parsed.origin !== 'https://motoqr.local') return fallback;
+    // Al normalizar, `/.//sitio.com` queda como `//sitio.com`: se valida también el resultado.
+    if (parsed.pathname.startsWith('//')) return fallback;
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
     return fallback;

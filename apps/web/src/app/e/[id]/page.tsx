@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 
 import { EmergencyCardForm } from '@/components/EmergencyCardForm';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
+import { LoadError } from '@/components/LoadError';
 import { ReplaceStickerCard } from '@/components/ReplaceStickerCard';
 import { getPublicCard } from '@/lib/card-api';
 import { bloodTypeLabel, formatBirthDate, formatDateTime, organDonorLabel } from '@/lib/format';
@@ -32,16 +33,18 @@ export default async function EmergencyCardPage({ params }: { params: Promise<{ 
   if (result.status === 'unclaimed') {
     const user = await getAuthenticatedUser();
     let existingActiveId: string | null = null;
+    let lookupFailed = false;
 
     if (user) {
       const supabase = await createServerSupabaseClient();
       if (supabase) {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('public_cards')
           .select('card_id')
           .eq('owner', user.id)
           .eq('status', 'active')
           .maybeSingle<{ card_id: string }>();
+        lookupFailed = error !== null;
         existingActiveId = data?.card_id ?? null;
       }
     }
@@ -61,6 +64,8 @@ export default async function EmergencyCardPage({ params }: { params: Promise<{ 
             </p>
             <GoogleSignInButton nextPath={`/e/${id}`} />
           </section>
+        ) : lookupFailed ? (
+          <LoadError message="No pudimos verificar si ya tenés un MotoQR activo." />
         ) : existingActiveId ? (
           <ReplaceStickerCard newCardId={id} currentCardId={existingActiveId} />
         ) : (
@@ -105,12 +110,14 @@ export default async function EmergencyCardPage({ params }: { params: Promise<{ 
       <section aria-labelledby="vital-title" data-testid="vital">
         <h2 id="vital-title">Datos vitales</h2>
         <dl className="vital">
-          <>
-            <dt>Grupo sanguíneo</dt>
-            <dd className="blood" data-testid="blood-type">
-              {bloodTypeLabel(card.bloodType)}
-            </dd>
-          </>
+          {card.bloodType !== undefined && (
+            <>
+              <dt>Grupo sanguíneo</dt>
+              <dd className="blood" data-testid="blood-type">
+                {bloodTypeLabel(card.bloodType)}
+              </dd>
+            </>
+          )}
           {allergies !== undefined && (
             <>
               <dt>Alergias</dt>
@@ -148,10 +155,12 @@ export default async function EmergencyCardPage({ params }: { params: Promise<{ 
       <section aria-labelledby="details-title" data-testid="details">
         <h2 id="details-title">Otros datos</h2>
         <dl className="details">
-          <>
-            <dt>Nombre</dt>
-            <dd>{card.displayName}</dd>
-          </>
+          {card.displayName !== undefined && (
+            <>
+              <dt>Nombre</dt>
+              <dd>{card.displayName}</dd>
+            </>
+          )}
           {card.birthDate !== undefined && (
             <>
               <dt>Fecha de nacimiento</dt>

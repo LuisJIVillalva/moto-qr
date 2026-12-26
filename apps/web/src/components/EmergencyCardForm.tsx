@@ -8,20 +8,21 @@ import {
   ORGAN_DONOR_OPTIONS,
   ProfileErrors,
   type BloodType,
-  type EmergencyCard,
   type OrganDonor,
+  type StoredCard,
 } from '@moto-qr/shared';
 import Link from 'next/link';
 import { useState, type ChangeEvent } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 
 import { bloodTypeLabel, organDonorLabel } from '@/lib/format';
+import { parseListText } from '@/lib/list-text';
 import { processProfilePhoto } from '@/lib/photo';
 import { createBrowserSupabaseClient } from '@/lib/supabase/browser';
 
 interface FormValues {
   displayName: string;
-  bloodType: BloodType;
+  bloodType: BloodType | '';
   birthDate: string;
   allergiesText: string;
   conditionsText: string;
@@ -38,13 +39,16 @@ interface EmergencyCardFormProps {
   mode: 'claim' | 'edit';
   cardId: string;
   userId: string;
-  initialCard?: EmergencyCard;
+  initialCard?: StoredCard;
   onSaved?: () => void;
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
   [ProfileErrors.displayNameRequired]: 'Ingresá tu nombre para mostrar.',
   [ProfileErrors.displayNameTooLong]: 'El nombre no puede superar los 60 caracteres.',
+  [ProfileErrors.bloodTypeRequired]: 'Elegí tu grupo sanguíneo (o "No sé").',
+  [ProfileErrors.insuranceProviderRequired]:
+    'Ingresá la obra social o prepaga a la que corresponde el número de afiliado.',
   [ProfileErrors.birthDateInvalid]: 'Ingresá una fecha de nacimiento válida (AAAA-MM-DD).',
   [ProfileErrors.birthDateInFuture]: 'La fecha de nacimiento no puede ser futura.',
   [ProfileErrors.phoneInvalid]: 'Ingresá un teléfono con código de país (ej. +54 9 379 400-0000).',
@@ -56,15 +60,9 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 const translateError = (code: string): string => ERROR_MESSAGES[code] ?? 'Revisá este campo.';
 
-const parseListText = (raw: string): string[] =>
-  raw
-    .split(/[,\n]+/)
-    .map((item) => item.trim())
-    .filter((item) => item.length > 0);
-
-const toDefaultValues = (card?: EmergencyCard): FormValues => ({
+const toDefaultValues = (card?: StoredCard): FormValues => ({
   displayName: card?.displayName ?? '',
-  bloodType: card?.bloodType ?? 'unknown',
+  bloodType: card?.bloodType ?? '',
   birthDate: card?.birthDate ?? '',
   allergiesText: card?.allergies?.join(', ') ?? '',
   conditionsText: card?.conditions?.join(', ') ?? '',
@@ -109,6 +107,7 @@ export function EmergencyCardForm({
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [activatedWithoutPhoto, setActivatedWithoutPhoto] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
   const handlePhotoChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -178,24 +177,20 @@ export function EmergencyCardForm({
       const supabase = createBrowserSupabaseClient();
       const photoPath = `${userId}/photo.jpg`;
 
-      // Orden atómico: si hay foto nueva, subir ANTES de publicar `hasPhoto: true`.
-      if (pendingPhotoBlob !== null) {
-        const { error: uploadError } = await supabase.storage
+      const uploadPhoto = async (photo: Blob): Promise<boolean> => {
+        const { error } = await supabase.storage
           .from('card-photos')
-          .upload(photoPath, pendingPhotoBlob, {
-            contentType: 'image/jpeg',
-            upsert: true,
-          });
-        if (uploadError) {
-          setSubmitError('No se pudo subir la foto. Intentá nuevamente.');
-          return;
-        }
-      }
+          .upload(photoPath, photo, { contentType: 'image/jpeg', upsert: true });
+        return error === null;
+      };
 
       if (mode === 'claim') {
+        // Primero se activa el QR sin foto: si la activación falla, no queda una foto suelta ni
+        // se pisa la de otra ficha activa de la misma cuenta.
+        const { hasPhoto: _hasPhoto, ...cardWithoutPhoto } = parsed.data;
         const { error } = await supabase.rpc('claim_card', {
           p_card_id: cardId,
-          p_payload: parsed.data,
+          p_payload: cardWithoutPhoto,
           p_consent_version: CONSENT_VERSION,
         });
         if (error) {
@@ -204,7 +199,27 @@ export function EmergencyCardForm({
           );
           return;
         }
+        if (pendingPhotoBlob !== null) {
+          // El QR ya está activo: cualquier falla desde acá afecta solo a la foto.
+          const published = await uploadPhoto(pendingPhotoBlob)
+            .then(async (uploaded) => {
+              if (!uploaded) return false;
+              const update = await supabase.rpc('update_my_card', { p_payload: parsed.data });
+              return update.error === null;
+            })
+            .catch(() => false);
+          if (!published) {
+            setActivatedWithoutPhoto(true);
+            return;
+          }
+        }
         window.location.href = `/e/${cardId}`;
+        return;
+      }
+
+      // Al editar: subir la foto nueva ANTES de publicar `hasPhoto: true`.
+      if (pendingPhotoBlob !== null && !(await uploadPhoto(pendingPhotoBlob))) {
+        setSubmitError('No se pudo subir la foto. Intentá nuevamente.');
         return;
       }
 
@@ -216,7 +231,16 @@ export function EmergencyCardForm({
 
       // Al quitar la foto: primero actualizamos el payload sin `hasPhoto` y luego borramos del bucket.
       if (removePhotoRequested && pendingPhotoBlob === null) {
-        await supabase.storage.from('card-photos').remove([photoPath]);
+        const { error: removeError } = await supabase.storage
+          .from('card-photos')
+          .remove([photoPath]);
+        if (removeError) {
+          // `removePhotoRequested` sigue activo: guardar de nuevo reintenta el borrado.
+          setSubmitError(
+            'La ficha se guardó sin foto, pero no pudimos borrar el archivo del servidor. Guardá de nuevo para reintentar.',
+          );
+          return;
+        }
         setRemovePhotoRequested(false);
       }
       if (pendingPhotoBlob !== null) {
@@ -232,6 +256,18 @@ export function EmergencyCardForm({
       );
     }
   };
+
+  if (activatedWithoutPhoto) {
+    return (
+      <section className="card-panel" role="alert" data-testid="activated-without-photo">
+        <h2>Tu MotoQR ya está activo</h2>
+        <p>Guardamos tu ficha, pero no pudimos subir la foto. Podés agregarla desde Mi ficha.</p>
+        <Link href="/mi-ficha" className="btn btn-primary">
+          Ir a Mi ficha
+        </Link>
+      </section>
+    );
+  }
 
   return (
     <form
@@ -256,9 +292,10 @@ export function EmergencyCardForm({
         <div className="field">
           <label htmlFor="bloodType">Grupo sanguíneo *</label>
           <select id="bloodType" {...register('bloodType')}>
+            <option value="">Elegí una opción</option>
             {BLOOD_TYPES.map((type) => (
               <option key={type} value={type}>
-                {bloodTypeLabel(type)}
+                {type === 'unknown' ? 'No sé' : bloodTypeLabel(type)}
               </option>
             ))}
           </select>

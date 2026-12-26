@@ -88,7 +88,8 @@ create index public_cards_batch_idx
   on public.public_cards (batch)
   where batch is not null;
 
--- Invariantes de transición: card_id no cambia; owner no cambia una vez asignado;
+-- Invariantes de transición: card_id no cambia; owner no cambia una vez asignado (solo se
+-- desvincula, a null, en un QR revocado por borrado total);
 -- un QR revocado nunca vuelve a activarse ni a quedar sin activar.
 create function public.public_cards_guard()
 returns trigger
@@ -100,7 +101,8 @@ begin
     if new.card_id is distinct from old.card_id then
       raise exception 'card_id no se puede modificar' using errcode = '42501';
     end if;
-    if old.owner is not null and new.owner is distinct from old.owner then
+    if old.owner is not null and new.owner is distinct from old.owner
+      and not (new.owner is null and new.status = 'revoked') then
       raise exception 'owner no se puede modificar' using errcode = '42501';
     end if;
     if old.status = 'revoked' and new.status <> 'revoked' then
@@ -289,7 +291,8 @@ begin
 end;
 $$;
 
--- Borrado total del titular: limpia payload y revoca permanentemente su QR activo.
+-- Borrado total del titular: limpia payload, revoca permanentemente su QR activo y desvincula
+-- de la cuenta todos sus QRs (también los revocados antes por un reemplazo).
 create function public.delete_my_card()
 returns boolean
 language plpgsql
@@ -298,6 +301,7 @@ set search_path = ''
 as $$
 declare
   v_uid uuid := (select auth.uid());
+  v_had_active boolean;
 begin
   if v_uid is null then
     raise exception 'autenticacion requerida' using errcode = '42501';
@@ -309,8 +313,69 @@ begin
         payload = null
     where owner = v_uid
       and status = 'active';
+  v_had_active := found;
 
-  return found;
+  update public.public_cards
+    set owner = null,
+        claimed_at = null,
+        consent_version = null,
+        consent_accepted_at = null
+    where owner = v_uid;
+
+  return v_had_active;
+end;
+$$;
+
+-- Compatibilidad con la app Android retirada: sus fichas pertenecen a sesiones anónimas que no
+-- pueden entrar a /mi-ficha. Conservan solo editar y borrar lo ya publicado; no crean QRs.
+create function public.publish_card(p_card_id text, p_payload jsonb)
+returns timestamptz
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_updated_at timestamptz;
+begin
+  if v_uid is null then
+    raise exception 'autenticacion requerida' using errcode = '42501';
+  end if;
+  if p_payload is null or jsonb_typeof(p_payload) <> 'object' then
+    raise exception 'payload invalido' using errcode = '22023';
+  end if;
+
+  update public.public_cards
+    set payload = p_payload
+    where card_id = p_card_id
+      and owner = v_uid
+      and status = 'active'
+      and batch is null
+    returning updated_at into v_updated_at;
+
+  if not found then
+    raise exception 'ficha no disponible' using errcode = 'P0002';
+  end if;
+
+  return v_updated_at;
+end;
+$$;
+
+create function public.delete_my_cards()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer;
+begin
+  select count(*)
+    into v_count
+    from public.public_cards c
+    where c.owner = (select auth.uid());
+  perform public.delete_my_card();
+  return v_count;
 end;
 $$;
 
@@ -318,11 +383,15 @@ revoke all on function public.claim_card(text, jsonb, integer) from public, anon
 revoke all on function public.update_my_card(jsonb) from public, anon;
 revoke all on function public.replace_card(text) from public, anon;
 revoke all on function public.delete_my_card() from public, anon;
+revoke all on function public.publish_card(text, jsonb) from public, anon;
+revoke all on function public.delete_my_cards() from public, anon;
 
 grant execute on function public.claim_card(text, jsonb, integer) to authenticated;
 grant execute on function public.update_my_card(jsonb) to authenticated;
 grant execute on function public.replace_card(text) to authenticated;
 grant execute on function public.delete_my_card() to authenticated;
+grant execute on function public.publish_card(text, jsonb) to authenticated;
+grant execute on function public.delete_my_cards() to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 5. RPCs de lectura pública y administración de lotes (solo service_role)
@@ -375,6 +444,8 @@ begin
   if v_count < 1 or v_count > 200 then
     raise exception 'cantidad de lote fuera de rango (1..200)' using errcode = '22023';
   end if;
+  -- Serializa los pedidos con el mismo nombre: el segundo espera y ve el lote ya creado.
+  perform pg_advisory_xact_lock(hashtextextended(v_batch, 0));
   if exists (select 1 from public.public_cards c where c.batch = v_batch) then
     raise exception 'ya existe un lote con ese nombre' using errcode = '23505';
   end if;

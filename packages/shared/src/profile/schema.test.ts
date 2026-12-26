@@ -6,6 +6,7 @@ import {
   MAX_BATCH_SIZE,
   MAX_CONTACTS,
   ProfileErrors,
+  storedCardSchema,
   type EmergencyCardInput,
 } from './schema';
 
@@ -41,7 +42,7 @@ describe('emergencyCardSchema', () => {
         allergies: [],
         conditions: [],
         medications: [],
-        insurance: { provider: '   ', memberNumber: '123' },
+        insurance: { provider: '   ', memberNumber: '  ' },
         organDonor: 'unspecified',
         notes: '   ',
         contacts: [{ name: 'Ana', relationship: '   ', phone: '+54 9 11 5555-0000' }],
@@ -124,6 +125,12 @@ describe('emergencyCardSchema', () => {
         { contacts: [{ name: ' ', phone: '+5491155550000' }] },
         ProfileErrors.contactNameRequired,
       ],
+      [
+        'número de afiliado sin obra social',
+        { insurance: { provider: ' ', memberNumber: '123' } },
+        ProfileErrors.insuranceProviderRequired,
+      ],
+      ['grupo sanguíneo sin elegir', { bloodType: '' }, ProfileErrors.bloodTypeRequired],
       ['alergia vacía', { allergies: [''] }, ProfileErrors.itemRequired],
       ['observaciones demasiado largas', { notes: 'x'.repeat(501) }, ProfileErrors.textTooLong],
     ])('rechaza %s', (_caso, override, expectedError) => {
@@ -150,6 +157,24 @@ describe('emergencyCardSchema', () => {
         errorsOf({ ...validInput, contacts: [contact(1), contact(2), contact(3), contact(4)] }),
       ).toContain(ProfileErrors.contactsTooMany);
     });
+  });
+});
+
+describe('storedCardSchema', () => {
+  it('acepta fichas de la app Android con nombre y grupo sanguíneo ocultos', () => {
+    expect(storedCardSchema.parse({ allergies: ['Penicilina'], contacts: [contact(1)] })).toEqual({
+      allergies: ['Penicilina'],
+      contacts: [contact(1)],
+    });
+  });
+
+  it('conserva todos los campos de una ficha nueva', () => {
+    const card = emergencyCardSchema.parse({
+      ...validInput,
+      insurance: { provider: 'OSDE', memberNumber: '123' },
+      hasPhoto: true,
+    });
+    expect(storedCardSchema.parse(card)).toEqual(card);
   });
 });
 
