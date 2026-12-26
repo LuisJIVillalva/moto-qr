@@ -1,7 +1,8 @@
 # emergency-qr Specification
 
 ## Purpose
-Genera el QR y el sticker de emergencia del motociclista: un QR con el link opaco y revocable a la ficha pública, que abre cualquier cámara, y los datos vitales impresos como texto para leerlos sin internet ni celular.
+
+Reemplaza la generación libre de QRs desde la app por el ciclo de vida de stickers físicos pre-generados para venta en paquetes cerrados (`unclaimed -> active -> revoked`), con un único sticker activo por cuenta y opción de reemplazo.
 
 ## Requirements
 
@@ -17,33 +18,6 @@ El QR MUST contener únicamente el link a la ficha pública, para que lo abra la
 - **WHEN** se genera el QR
 - **THEN** su contenido es exactamente la URL de la ficha, sin texto adicional
 
-### Requirement: Datos vitales impresos junto al QR
-El sticker para imprimir y el fondo de pantalla MUST mostrar, como texto legible a simple vista junto al QR, el encabezado de emergencia y los datos vitales públicos (grupo sanguíneo, alergias, condiciones críticas, contacto principal).
-
-#### Scenario: Sin internet
-- **GIVEN** un sticker impreso con grupo sanguíneo, alergias y contacto principal públicos
-- **WHEN** alguien lo mira sin conexión o sin celular
-- **THEN** lee el grupo sanguíneo, las alergias y el teléfono del contacto principal directamente en el sticker
-
-### Requirement: Solo datos públicos en el QR y el sticker
-El QR y el texto impreso MUST incluir únicamente campos marcados como públicos y nunca datos marcados como privados.
-
-#### Scenario: Campo privado excluido
-- **GIVEN** la medicación habitual marcada como privada
-- **WHEN** se genera el sticker
-- **THEN** ni el QR ni el texto impreso contienen la medicación
-
-### Requirement: Tamaño y robustez del sticker
-El QR MUST seguir siendo legible si se daña parcialmente (corrección de errores alta) y el texto impreso MUST respetar un límite de tamaño; si los datos públicos lo exceden, el sistema SHALL recortarlos por prioridad e indicar "ver ficha completa".
-
-#### Scenario: Datos que exceden el límite
-- **WHEN** las alergias y condiciones públicas superan el límite de tamaño del texto impreso
-- **THEN** el sistema incluye primero grupo sanguíneo, alergias y contacto principal, recorta el resto y agrega la indicación de ver la ficha completa
-
-#### Scenario: Sticker parcialmente dañado
-- **WHEN** se escanea un QR impreso con una parte rayada dentro del margen de corrección de errores
-- **THEN** el lector obtiene el link completo
-
 ### Requirement: Identificador opaco del link
 El link MUST usar un identificador aleatorio de al menos 128 bits de entropía, no secuencial ni derivado de datos personales.
 
@@ -51,37 +25,49 @@ El link MUST usar un identificador aleatorio de al menos 128 bits de entropía, 
 - **WHEN** se generan dos fichas consecutivas
 - **THEN** sus identificadores no comparten un patrón predecible ni contienen datos del usuario
 
-### Requirement: Revocar y regenerar el link
-El sistema SHALL permitir revocar el link actual y generar uno nuevo; el link revocado MUST dejar de mostrar datos.
+### Requirement: Activación exclusiva de QRs pre-generados
+El sistema MUST permitir activar únicamente identificadores de QR emitidos previamente por el backend en estado `unclaimed`. Cualquier intento de crear o publicar una ficha con un identificador arbitrario generado fuera de un lote MUST ser rechazado.
 
-#### Scenario: Regenerar tras perder el casco
-- **WHEN** el usuario elige "Regenerar QR"
-- **THEN** el sistema genera un identificador nuevo y un QR nuevo
-- **AND** al abrir el link anterior se muestra que la ficha no está disponible, sin datos
+#### Scenario: Intento de publicar con un identificador no emitido
+- **WHEN** un cliente autenticado intenta reclamar o publicar un `card_id` que no existe en estado `unclaimed`
+- **THEN** el servidor rechaza la operación sin crear ninguna ficha
 
-### Requirement: Sticker actualizado al cambiar la ficha
-El sistema SHALL avisar cuando un cambio en los datos públicos vitales, o un link regenerado, hace que el sticker impreso quede desactualizado.
+#### Scenario: Activación legítima de un QR del lote
+- **GIVEN** un QR pre-generado en estado `unclaimed` entregado en un paquete cerrado
+- **WHEN** el comprador lo escanea, inicia sesión con Google, acepta el consentimiento y guarda su ficha
+- **THEN** el sistema asocia el QR a esa cuenta, guarda la ficha y lo pasa a estado `active`
 
-#### Scenario: Cambio de alergia
-- **WHEN** el usuario agrega una alergia pública después de exportar el sticker
-- **THEN** el sistema actualiza el sticker en la app y avisa que conviene reimprimirlo
+### Requirement: Ciclo de vida del QR físico
+Cada QR emitido MUST transitar únicamente por `unclaimed -> active -> revoked` (o `unclaimed -> revoked` por baja administrativa). Un QR en estado `active` MUST NOT poder ser reclamado por otra cuenta, y un QR `revoked` MUST NOT poder reactivarse.
 
-### Requirement: Exportar el sticker
-El sistema SHALL permitir exportar el sticker como imagen para imprimir y como fondo de pantalla de bloqueo, con el texto "EMERGENCIA – escanear", el QR y los datos vitales impresos.
+#### Scenario: Otro usuario intenta activar un QR ya activo
+- **GIVEN** un QR en estado `active` perteneciente a la cuenta A
+- **WHEN** la cuenta B escanea o intenta reclamar ese `card_id`
+- **THEN** `/e/<card_id>` muestra la ficha de emergencia pública y el backend rechaza cualquier intento de reclamo o escritura por parte de la cuenta B
 
-#### Scenario: Exportar para imprimir
-- **WHEN** el usuario elige "Exportar para imprimir"
-- **THEN** el sistema genera una imagen de alta resolución con margen blanco, el QR y los datos vitales, y la comparte con el menú del sistema
+#### Scenario: Escaneo de un QR físico sin conexión a internet
+- **GIVEN** un sticker físico con el QR de `/e/<card_id>`
+- **WHEN** alguien lo escanea sin conexión a internet
+- **THEN** la cámara decodifica correctamente la URL completa del sticker
+- **AND** el navegador informa la falta de conexión al intentar abrir la ficha remota, sin perder la validez del sticker al recuperar señal
 
-### Requirement: La foto no se imprime
-El sticker para imprimir y el fondo de pantalla MUST NOT incluir la foto, aunque sea pública: lo impreso no se puede revocar y lo ve cualquiera que mire el casco o el celular.
+### Requirement: Robustez del QR físico
+El QR físico pre-generado MUST generarse con nivel alto de corrección de errores (nivel H) y margen blanco (quiet zone), de modo que siga siendo legible si el sticker se raya o daña parcialmente en el casco o la moto.
 
-#### Scenario: Exportar con foto pública
-- **GIVEN** una ficha con foto pública
-- **WHEN** el usuario exporta el sticker para imprimir o el fondo de pantalla
-- **THEN** la imagen exportada contiene el título, el QR y los datos vitales, sin la foto
+#### Scenario: Sticker parcialmente dañado
+- **WHEN** se escanea un QR físico impreso con una parte rayada dentro del margen de corrección de errores nivel H
+- **THEN** el lector obtiene la URL completa de la ficha
 
-#### Scenario: Sticker impreso sin conexión
-- **GIVEN** un sticker impreso de una ficha con foto
-- **WHEN** alguien lo mira sin conexión
-- **THEN** lee los datos vitales en el texto impreso y no hay ninguna foto en el sticker
+### Requirement: Un sticker activo por cuenta con reemplazo
+Cada cuenta de Google MUST tener como máximo un QR en estado `active` a la vez. Si una cuenta que ya tiene un QR activo escanea un nuevo QR en estado `unclaimed`, el sistema SHALL ofrecerle reemplazar su sticker actual conservando sus datos médicos y foto, revocando permanentemente el sticker anterior.
+
+#### Scenario: Reemplazo de sticker tras perder el casco
+- **GIVEN** un titular autenticado con un QR activo A (con ficha y foto)
+- **WHEN** escanea un QR `unclaimed` B y confirma "Reemplazar mi sticker actual"
+- **THEN** el QR A pasa a estado `revoked` (su link muestra "ficha no disponible")
+- **AND** el QR B pasa a estado `active` con la misma ficha médica y foto sin volver a cargarlas
+
+#### Scenario: Titular cancela el reemplazo
+- **GIVEN** un titular autenticado con un QR activo A
+- **WHEN** escanea un QR `unclaimed` B y cancela el reemplazo
+- **THEN** el QR A sigue activo y el QR B permanece en estado `unclaimed`
