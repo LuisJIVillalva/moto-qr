@@ -1,32 +1,33 @@
 # emergency-profile Specification
 
 ## Purpose
-Permite al motociclista cargar, mantener y controlar su ficha médica de emergencia, decidiendo qué datos se exponen a quien escanee su QR.
+
+Alinea la gestión de la ficha médica de emergencia al modelo web/PWA con Google Login y minimización pura de datos (sin app móvil nativa ni toggles de visibilidad ocultos en la nube).
 
 ## Requirements
 
 ### Requirement: Consentimiento antes de cargar datos de salud
-El sistema MUST pedir consentimiento explícito e informado antes de guardar cualquier dato médico, explicando que los datos marcados como públicos podrán ser vistos por quien escanee el QR.
+El sistema MUST pedir consentimiento explícito e informado en la web antes de guardar cualquier dato médico al activar un QR, explicando que todo lo que cargue podrá ser visto por quien escanee el sticker, que su email de Google se usa únicamente para gestionar su ficha, e incluyendo un enlace a `/privacidad` y el descargo de responsabilidad médica. El sistema SHALL registrar la versión y fecha del consentimiento aceptado.
 
 #### Scenario: Primer uso sin consentimiento
-- **WHEN** el usuario abre la app por primera vez
-- **THEN** el sistema muestra el aviso de privacidad y el descargo de responsabilidad médica
-- **AND** no permite cargar datos médicos hasta que el usuario acepte
+- **WHEN** un comprador inicia sesión con Google para activar un QR sin activar por primera vez
+- **THEN** el sistema muestra el aviso de privacidad con enlace a `/privacidad` y el descargo de responsabilidad médica
+- **AND** no permite guardar datos médicos hasta que marque explícitamente su aceptación
 
 #### Scenario: Usuario rechaza el consentimiento
-- **WHEN** el usuario rechaza el aviso de privacidad
-- **THEN** el sistema no guarda ningún dato y permite volver a leer el aviso
+- **WHEN** el usuario intenta guardar sin aceptar el aviso de privacidad
+- **THEN** el sistema impide guardar, no activa el QR y mantiene el formulario sin enviar datos médicos al servidor
 
 ### Requirement: Carga de la ficha médica de emergencia
-El sistema SHALL permitir cargar y editar: nombre para mostrar, fecha de nacimiento, grupo sanguíneo y factor, alergias, patologías o condiciones, medicación habitual, cobertura médica con número de afiliado, donante de órganos y observaciones.
+El sistema SHALL permitir cargar y editar desde la web (`/mi-ficha` y el flujo de activación): nombre para mostrar, fecha de nacimiento, grupo sanguíneo y factor, alergias, patologías o condiciones, medicación habitual, cobertura médica con número de afiliado, donante de órganos y observaciones. Todo lo cargado será visible al escanear el QR.
 
 #### Scenario: Guardar una ficha válida
-- **WHEN** el usuario completa nombre y grupo sanguíneo y guarda
-- **THEN** el sistema guarda la ficha y la muestra como completa para generar el QR
+- **WHEN** el usuario autenticado acepta el consentimiento, completa nombre y grupo sanguíneo y guarda
+- **THEN** el sistema activa o actualiza el QR con esa ficha y la deja visible inmediatamente en `/e/<card_id>`
 
 #### Scenario: Grupo sanguíneo desconocido
 - **WHEN** el usuario elige "No sé" como grupo sanguíneo
-- **THEN** el sistema guarda la ficha y muestra "Grupo sanguíneo desconocido" en las vistas de emergencia
+- **THEN** el sistema guarda la ficha y muestra "Grupo sanguíneo desconocido" en la ficha pública
 
 #### Scenario: Valor inválido
 - **WHEN** el usuario ingresa un teléfono con formato inválido o una fecha de nacimiento futura
@@ -43,88 +44,51 @@ El sistema SHALL permitir registrar entre 1 y 3 contactos de emergencia con nomb
 - **WHEN** el usuario ya tiene 3 contactos e intenta agregar otro
 - **THEN** el sistema no permite agregarlo e indica el límite
 
-### Requirement: Visibilidad por campo
-El sistema MUST permitir al usuario elegir, campo por campo, si se muestra al escanear el QR. Por defecto SHALL ser públicos solo: nombre para mostrar, grupo sanguíneo, alergias, condiciones críticas y contacto principal.
-
-#### Scenario: Valores por defecto
-- **WHEN** el usuario crea una ficha nueva
-- **THEN** solo los campos vitales por defecto quedan marcados como públicos
-
-#### Scenario: Ocultar un campo
-- **WHEN** el usuario marca la cobertura médica como privada
-- **THEN** la cobertura no aparece en el QR ni en la ficha pública
-
-### Requirement: Almacenamiento seguro en el dispositivo
-El sistema MUST guardar la ficha cifrada en el dispositivo y la ficha MUST estar disponible sin conexión a internet.
-
-#### Scenario: Uso sin conexión
-- **WHEN** el usuario abre la app sin conexión
-- **THEN** puede ver y editar su ficha y ver su QR
-
 ### Requirement: Borrado total de datos
-El sistema SHALL permitir borrar la ficha y todos los datos asociados, tanto en el dispositivo como en el servidor, y revocar el link público.
+El sistema SHALL permitir al titular autenticado borrar su ficha y todos los datos asociados en el servidor desde `/mi-ficha`, incluida su cuenta y su email, revocando permanentemente su QR activo. El sistema MUST NOT informar éxito si alguno de esos datos no se pudo borrar.
 
 #### Scenario: Borrado confirmado
-- **WHEN** el usuario confirma "Borrar todos mis datos"
-- **THEN** el sistema elimina la ficha local y remota
-- **AND** el link del QR anterior deja de mostrar datos
-
-### Requirement: Foto opcional del perfil
-El sistema SHALL permitir agregar una foto del motociclista desde la galería o la cámara, recortada cuadrada y reducida a un tamaño máximo, y SHALL permitir cambiarla o quitarla.
-
-#### Scenario: Agregar foto desde la galería
-- **WHEN** el usuario elige "Agregar foto" y selecciona una imagen de la galería
-- **THEN** el sistema la recorta cuadrada, la reduce y la muestra en su ficha
-
-#### Scenario: Quitar la foto
-- **GIVEN** una ficha con foto
-- **WHEN** el usuario elige "Quitar foto" y confirma
-- **THEN** la ficha queda sin foto en el celular y en el servidor
-
-#### Scenario: Permiso de cámara o galería denegado
-- **WHEN** el usuario niega el permiso de cámara o de galería
-- **THEN** el sistema explica que lo puede habilitar en los ajustes y la ficha sigue funcionando sin foto
-
-### Requirement: Foto sin metadatos y cifrada en el dispositivo
-El sistema MUST eliminar los metadatos de la imagen (EXIF, incluida la ubicación GPS) antes de guardarla, y MUST guardar la foto cifrada en el dispositivo junto con la ficha.
-
-#### Scenario: Foto con ubicación
-- **GIVEN** una foto de la galería con coordenadas GPS en sus metadatos
-- **WHEN** el usuario la agrega a su ficha
-- **THEN** la imagen guardada y la publicada no contienen metadatos de ubicación
-
-#### Scenario: Uso sin conexión
-- **WHEN** el usuario abre la app sin conexión
-- **THEN** ve su foto en la ficha
-
-### Requirement: Foto privada por defecto
-La foto MUST tener su propio control de visibilidad, privado por defecto. Solo una foto marcada como pública SHALL subirse al servidor; al volverla privada MUST borrarse del servidor.
-
-#### Scenario: Foto nueva
-- **WHEN** el usuario agrega una foto
-- **THEN** la foto queda privada y no se sube al servidor
-
-#### Scenario: Hacer pública la foto
-- **WHEN** el usuario marca la foto como pública con conexión
-- **THEN** el sistema la sube al servidor y queda disponible para la ficha web
-
-#### Scenario: Volver privada la foto
-- **GIVEN** una foto pública
-- **WHEN** el usuario la marca como privada
-- **THEN** el sistema la borra del servidor
+- **WHEN** el titular confirma "Borrar todos mis datos" en `/mi-ficha`
+- **THEN** el sistema elimina el payload médico, la foto y la cuenta del servidor y marca el QR como revocado, sin vínculo con el titular
+- **AND** al abrir el link del sticker anterior se muestra "ficha no disponible", sin datos y sin posibilidad de reactivarlo
 
 ### Requirement: El borrado total incluye la foto
-El borrado total de datos MUST eliminar también la foto del dispositivo y del servidor.
+El borrado total de datos MUST eliminar también la foto del almacenamiento del servidor antes de revocar el QR.
 
 #### Scenario: Borrado con foto pública
-- **GIVEN** una ficha con foto pública
-- **WHEN** el usuario confirma "Borrar todos mis datos"
-- **THEN** la foto deja de existir en el celular y en el servidor
+- **GIVEN** una ficha activa con foto
+- **WHEN** el titular confirma "Borrar todos mis datos"
+- **THEN** la foto deja de existir en el servidor y cualquier pedido a `/e/<card_id>/foto` devuelve la respuesta genérica de no disponible
 
-### Requirement: Consentimiento actualizado por la foto
-El aviso de privacidad MUST mencionar la foto, y el sistema MUST volver a pedir el consentimiento a quienes aceptaron la versión anterior del aviso.
+### Requirement: Minimización de datos en la ficha
+El sistema MUST almacenar en el servidor únicamente los campos que el titular decida cargar para mostrar en emergencias. Solo el nombre para mostrar y el grupo sanguíneo SHALL ser obligatorios; cualquier campo opcional dejado vacío MUST NOT guardarse ni exponerse en la ficha pública.
 
-#### Scenario: Usuario con el consentimiento anterior
-- **GIVEN** un usuario que aceptó la versión anterior del aviso
-- **WHEN** abre la app actualizada
-- **THEN** ve el aviso nuevo, que menciona la foto, y debe aceptarlo para seguir
+#### Scenario: Titular carga solo datos mínimos
+- **WHEN** el titular completa únicamente nombre para mostrar y grupo sanguíneo y guarda
+- **THEN** el sistema guarda solo esos campos
+- **AND** al abrir la ficha pública no aparecen secciones ni valores vacíos de cobertura, medicación ni observaciones
+
+#### Scenario: Titular borra un campo opcional existente
+- **GIVEN** una ficha activa con cobertura médica cargada
+- **WHEN** el titular vacía la cobertura médica y guarda
+- **THEN** el campo se elimina del payload guardado en el servidor y deja de aparecer en la ficha pública
+
+### Requirement: Foto opcional en la web
+El sistema SHALL permitir agregar una foto opcional del motociclista desde el navegador (archivo o cámara del celular), recortada cuadrada y reducida dentro del límite permitido, y SHALL permitir cambiarla o quitarla desde `/mi-ficha`. Si hay foto cargada, se muestra en la ficha pública; al quitarla, se elimina del servidor.
+
+#### Scenario: Agregar foto desde el navegador
+- **WHEN** el titular selecciona una imagen al activar o editar su ficha en la web
+- **THEN** el navegador la recorta cuadrada, la reduce a JPEG dentro del límite permitido y la sube al almacenamiento privado para mostrarla en la ficha pública
+
+#### Scenario: Quitar la foto en la web
+- **GIVEN** una ficha activa con foto
+- **WHEN** el titular elige "Quitar foto" y guarda o confirma
+- **THEN** la foto se elimina del almacenamiento del servidor y deja de mostrarse en `/e/<card_id>`
+
+### Requirement: Foto sin metadatos EXIF
+El sistema MUST eliminar todos los metadatos de la imagen (EXIF, incluida la ubicación GPS) en el navegador antes de subirla al servidor, y MUST almacenarla únicamente en el bucket privado del servidor sin dejar copias en cachés compartidas.
+
+#### Scenario: Foto con ubicación GPS
+- **GIVEN** una foto seleccionada en el navegador que contiene coordenadas GPS en sus metadatos EXIF
+- **WHEN** el titular la sube a su ficha
+- **THEN** la imagen recibida y almacenada en el servidor no contiene metadatos EXIF ni de ubicación
